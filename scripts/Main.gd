@@ -28,6 +28,7 @@ var _type_prompt := ""
 var _type_code := false
 var _remind := 0.0
 var _update_ready := false
+var _quiet_tries := 0
 var _asked := false           # the player chose to check, rather than the quiet check at the start
 
 func _ready() -> void:
@@ -63,7 +64,7 @@ func _ready() -> void:
 	if not OS.has_feature("editor"):
 		Updater.check()
 	await get_tree().create_timer(0.6).timeout
-	_main_menu(("Updated to version %s. " % Updater.version if updated else "") + "Welcome to Driven Hunt. Use the up and down arrows, and Enter to choose. ")
+	_main_menu(("Updated to version %s. " % Updater.version if updated else "") + _update_news() + "Welcome to Driven Hunt. Use the up and down arrows, and Enter to choose. ")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -245,9 +246,19 @@ func _on_checked(available: bool, latest: String) -> void:
 	elif available and screen == "main":
 		items[4] = "Update to version %s" % latest
 		_draw_menu()
-		Speech.queue("Version %s is ready. Choose Update near the bottom of this menu to get it." % latest)
+		Speech.queue(_update_news())
+
+func _update_news() -> String:
+	return "Version %s is ready. Choose Update near the bottom of this menu to get it. " % Updater.latest if _update_ready else ""
 
 func _on_check_failed() -> void:
+	if not _asked and _quiet_tries < 3:
+		# Quietly try again in case the internet was slow to wake up.
+		_quiet_tries += 1
+		await get_tree().create_timer(10.0).timeout
+		if not Updater.busy and not _asked and not _update_ready:
+			Updater.check()
+		return
 	if _asked and screen == "checking":
 		_main_menu("Could not check for updates. Make sure you are connected to the internet. ", 4)
 	_asked = false
