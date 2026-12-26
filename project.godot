@@ -1,0 +1,29 @@
+config_version=5
+
+[application]
+config/name="Driven Hunt"
+config/version="1.2.0"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/show_image=false
+
+[accessibility]
+general/accessibility_support=2
+
+[audio]
+buses/default_bus_layout=""
+
+[autoload]
+Config="*res://scripts/Config.gd"
+Speech="*res://scripts/Speech.gd"
+Updater="*res://scripts/Updater.gd"
+Net="*res://scripts/Net.gd"
+Sfx="*res://scripts/Sfx.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
