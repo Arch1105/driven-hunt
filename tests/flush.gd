@@ -4,7 +4,7 @@ func _ready() -> void:
 	seed(7)
 	var gaps := []; var sizes := {}; var per := []; var air := 0.0; var ticks := 0; var most := 0; var busy := 0
 	for d in 60:
-		var g := Match.new(); g.set_process(false); add_child(g)
+		var g := Match.new(); add_child(g); g.set_process(false)
 		g.drive = d % 6; g._start_drive()
 		var seen := {}; var last := 0.0; var t := 0.0; var run := 0; var total := 0
 		while g.phase == "drive":

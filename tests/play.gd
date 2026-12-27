@@ -48,12 +48,12 @@ func _ready() -> void:
 			if s[0].z > 0:
 				if absf(s[0].x) > g.level["tol"] * 0.5: g.aim_in.x = signf(s[0].x)
 				if absf(s[0].y) > g.level["tol"] * 0.5: g.aim_in.y = signf(s[0].y)
-				if s[1]: g.fire(0 if g.chamber[0] or Config.gun == 0 else 1)
-			if not g.chamber[0] and not g.chamber[1]: g.start_reload()
+				if s[1]: g.fire(0 if g.gun["type"] != "sxs" or g.chamber[0] else 1)
+			if g.loaded() == 0: g.start_reload()
 		g.step(dt)
 	var used := 0
 	for v in Sfx.voices: used += int(v.owned)
-	print("RESULT %s/%s time=%d pegs=%s birds=%d reachable=%d %s loops_left=%d" % [Config.DIFFICULTIES[Config.difficulty], Config.GUNS[Config.gun], t, pegs, spawned.size(), reach, out, used])
+	print("RESULT %s/%s time=%d pegs=%s birds=%d reachable=%d %s loops_left=%d" % [Config.DIFFICULTIES[Config.difficulty], g.gun_text(), t, pegs, spawned.size(), reach, out, used])
 	if a.size() > 2:
 		for l in Speech.log_lines.slice(0, 22): print("  SAY ", l)
 	get_tree().quit(0 if out.size() == 1 and pegs == [8, 10, 2, 4, 6, 8] else 1)

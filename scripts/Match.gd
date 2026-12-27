@@ -39,13 +39,6 @@ const LEVELS := [
 	{"speed": 1.0, "tol": 3.6, "sticky": 0.24, "auto_pitch": false},
 ]
 
-## Over and under: heavier and steadier, one trigger, tighter barrels, reaches further.
-## Side by side: quick to swing, two triggers, wide first barrel, kicks harder.
-const GUNS := [
-	{"barrels": ["bottom barrel", "top barrel"], "tol": [1.1, 0.92], "reach": [44.0, 52.0], "swing": 1.0, "accel": 230.0, "kick": 2.5, "reload": 2.6, "sound": "shotgun"},
-	{"barrels": ["right barrel", "left barrel"], "tol": [1.3, 0.9], "reach": [38.0, 48.0], "swing": 1.12, "accel": 280.0, "kick": 4.5, "reload": 3.0, "sound": "sidebyside"},
-]
-
 class Bird:
 	var kind := ""
 	var label := ""
@@ -66,9 +59,12 @@ class Bird:
 	var tried := {}
 	var id := 0
 	var wings = null
+	var chatty := 1.0        # birds in a big flock each call a little less
 
 var level: Dictionary
 var gun: Dictionary
+var load_id := ""
+var shell: Dictionary
 var phase := "walk"              # walk, drive, final
 var drive := 0
 var peg := 1
@@ -114,6 +110,7 @@ var _bump := 0.0
 var _said := {}
 var _at_peg := false
 var _reload_cues: Array = []
+var _action := []                  # the bolt or pump working after a shot
 var _beat := 2.0
 var _rook := 6.0
 var _next_bark := 1.0
@@ -138,11 +135,41 @@ var dog_state := "heel"           # heel, out, back
 var dog_bird := {}
 var _dog_run = null
 var _dog_pant = null
+var _dog_swims := false
 var _stream: Array = []
 
 func _init() -> void:
 	level = LEVELS[Config.difficulty]
-	gun = GUNS[Config.gun]
+	gun = Guns.LIST[Config.gun]
+	use_load(Config.load_id if Guns.fits(Config.gun, Config.load_id) else String(gun["load"]))
+	chamber = _full()
+
+func use_load(id: String) -> void:
+	load_id = id
+	shell = Guns.LOADS[id]
+
+func _full() -> Array:
+	var c := []
+	c.resize(gun["shots"])
+	c.fill(true)
+	return c
+
+func loaded() -> int:
+	return chamber.count(true)
+
+## Semi-automatics and pumps are loaded one cartridge at a time.
+func one_at_a_time() -> bool:
+	return gun["type"] in ["auto", "pump"]
+
+func gun_text() -> String:
+	return "%s, %s" % [gun["name"], shell["name"]]
+
+## Your own place: the peg, or your hide by the water.
+func spot() -> Vector3:
+	return peg_pos(peg)
+
+func _info(kind: String) -> Dictionary:
+	return SPECIES[kind]
 
 func _ready() -> void:
 	was_online = online
@@ -158,6 +185,9 @@ func _ready() -> void:
 		Net.neighbour_shot.connect(func(at): Sfx.at("gun_far", at, 4.0, 22.0, randf_range(0.94, 1.06), true))
 		Net.drive_ended.connect(_on_drive_ended)
 		Net.left.connect(_on_friend_left)
+	_add_water()
+
+func _add_water() -> void:
 	for x in [-60.0, 30.0]:
 		_stream.append(Sfx.loop_at("stream", Vector3(x, 0, 28), -7.0, 7.0))
 
@@ -174,7 +204,7 @@ func begin(start_peg: int) -> void:
 	dog_pos = peg_pos(peg)
 	var hello := "You and %s share a peg and the same birds. Most birds wins. " % Net.friend if online else ""
 	Speech.now(hello + "%s. Drive 1, %s. %s Your peg is number %d. Your dog is waiting there: walk to the bark with W, A, S and D, and turn with the left and right arrows. Press N to go straight there." % [
-		Config.GUNS[Config.gun], DRIVE_INFO[0]["name"], DRIVE_INFO[0]["about"], peg])
+		gun_text(), DRIVE_INFO[0]["name"], DRIVE_INFO[0]["about"], peg])
 
 static func peg_pos(n: int) -> Vector3:
 	return Vector3((n - (PEGS + 1) / 2.0) * PEG_GAP, 0, 0)
@@ -240,6 +270,31 @@ func surface_at(p: Vector3) -> String:
 		return "water"
 	return DRIVE_INFO[drive]["ground"]
 
+## Hedges, deep water and staying by your peg.
+func _may_go(to: Vector3) -> bool:
+	if phase == "drive" and to.distance_to(peg_pos(peg)) > 8.0:
+		_blocked("Stay by your peg while the drive is on.", "")
+		return false
+	if absf(to.x) > FIELD_X:
+		_blocked("Hedge.", "hedge")
+		return false
+	if to.z > FIELD_BACK:
+		_blocked("Hedge. The stream and the pegs are behind you if you turn round.", "hedge")
+		return false
+	if to.z < FIELD_FRONT:
+		_blocked("Thick wood. The birds are in there. Turn back.", "hedge")
+		return false
+	return true
+
+func _surface_name(s: String) -> String:
+	return {"water": "Stream.", "gravel": "Track."}.get(s, "")
+
+func _peg_near() -> int:
+	for n in range(1, PEGS + 1):
+		if pos.distance_to(peg_pos(n)) < 3.0:
+			return n
+	return 0
+
 func _walk(dt: float) -> void:
 	if move_in.length() < 0.15:
 		_step = minf(_step + dt, 0.45)
@@ -252,41 +307,26 @@ func _walk(dt: float) -> void:
 	if surface_at(pos) == "water":
 		speed *= 0.6
 	var to := pos + way * speed * dt
-	if phase == "drive" and to.distance_to(peg_pos(peg)) > 8.0:
-		_blocked("Stay by your peg while the drive is on.", "")
-		return
-	if absf(to.x) > FIELD_X:
-		_blocked("Hedge.", "hedge")
-		return
-	if to.z > FIELD_BACK:
-		_blocked("Hedge. The stream and the pegs are behind you if you turn round.", "hedge")
-		return
-	if to.z < FIELD_FRONT:
-		_blocked("Thick wood. The birds are in there. Turn back.", "hedge")
+	if not _may_go(to):
 		return
 	pos = to
 	var s := surface_at(pos)
 	if s != _surface:
 		var first := _surface == ""
 		_surface = s
-		if not first and s == "water":
-			Speech.queue("Stream.")
-		elif not first and s == "gravel":
-			Speech.queue("Track.")
+		if not first and _surface_name(s) != "":
+			Speech.queue(_surface_name(s))
 	_step += dt * speed / 0.85
 	if _step >= 1.0:
 		_step = 0.0
 		Sfx.flat("step_" + s, -9.0, randf_range(-0.12, 0.12), randf_range(0.93, 1.07))
-	var near := 0
-	for n in range(1, PEGS + 1):
-		if pos.distance_to(peg_pos(n)) < 3.0:
-			near = n
+	var near := _peg_near()
 	if near != _near_peg:
 		_near_peg = near
 		if near > 0 and near != peg:
 			Speech.queue("Peg %d." % near)
 	if phase == "walk":
-		var here := pos.distance_to(peg_pos(peg)) < 3.0
+		var here := pos.distance_to(spot()) < 3.0
 		if here and not _at_peg:
 			_arrive()
 		_at_peg = here
@@ -388,33 +428,48 @@ func _aim_guide(dt: float) -> void:
 
 ## trigger 0 is the main trigger, 1 the back trigger of a side by side.
 func fire(trigger := 0) -> void:
-	if reload_left > 0.0 or _fire_wait > 0.0:
+	if _fire_wait > 0.0:
 		return
+	if reload_left > 0.0:
+		if not one_at_a_time() or loaded() == 0:
+			return
+		reload_left = 0.0          # stop loading and shoot what is in there
 	if phase != "drive":
 		Speech.now("No shooting until the drive starts.")
 		return
-	var barrel := trigger
-	if Config.gun == 0:
-		barrel = first_barrel if chamber[first_barrel] else 1 - first_barrel
-	if not chamber[barrel]:
+	var barrel := 0
+	var round_ := 0
+	match gun["type"]:
+		"sxs": barrel = trigger
+		"ou": barrel = first_barrel if chamber[first_barrel] else 1 - first_barrel
+		_: round_ = maxi(chamber.find(true), 0)
+	if not one_at_a_time():
+		round_ = barrel
+	if not chamber[round_]:
 		Sfx.flat("dry", -4.0)
-		if not chamber[0] and not chamber[1]:
+		if loaded() == 0:
 			_once("empty", 6.0, "Empty. Press R to reload.")
 		return
-	chamber[barrel] = false
-	_fire_wait = 0.28
+	chamber[round_] = false
+	_fire_wait = gun.get("wait", 0.28)
+	if gun["type"] == "auto":
+		_action = [0.07, "auto_cycle"]
+	elif gun["type"] == "pump":
+		_action = [0.2, "pump"]
+	var weight: float = shell["grams"] / 30.0
 	drive_shots += 1
 	shots += 1
-	Sfx.flat(gun["sound"], 0.0, 0.0, randf_range(0.98, 1.02))
+	Sfx.flat(gun["sound"], clampf((weight - 1.0) * 4.0, -1.5, 1.5), 0.0, gun["tone"] * randf_range(0.98, 1.02) * (1.0 - (weight - 1.0) * 0.12))
 	rumble.emit(1.0, 0.25)
 	if online:
 		Net.send("shot", [Config.gun])
 	var target := best_target()
 	var aimed := gun_dir()
 	var was_pitch := pitch
-	pitch += gun["kick"]
-	_recoil += gun["kick"]
-	yaw += randf_range(-0.8, 0.8) * gun["kick"] * 0.4
+	var kick: float = gun["kick"] * weight
+	pitch += kick
+	_recoil += kick
+	yaw += randf_range(-0.8, 0.8) * kick * 0.4
 	if was_pitch < SAFE_PITCH:
 		low_shots += 1
 		Speech.queue("Careful! That was a low shot. Keep your barrels up in the sky.")
@@ -423,11 +478,11 @@ func fire(trigger := 0) -> void:
 		return
 	var to := lead_point(target) - muzzle()
 	var err := rad_to_deg(aimed.angle_to(to))
-	var tol: float = level["tol"] * gun["tol"][barrel]
+	var tol: float = level["tol"] * gun["tol"][barrel] * _pattern(target)
 	var far := to.length()
-	var reach: float = gun["reach"][barrel]
+	var reach: float = gun["reach"][barrel] * shell["power"] / sqrt(_info(target.kind).get("tough", 1.0))
 	var chance := 1.0 - smoothstep(tol * 0.75, tol * 1.35, err)
-	chance *= 1.0 - 0.6 * smoothstep(reach * 0.85, reach * 1.1, far)
+	chance *= 1.0 - 0.96 * smoothstep(reach * 0.85, reach * 1.3, far)
 	if randf() < chance:
 		if not online:
 			_kill(target)
@@ -435,8 +490,14 @@ func fire(trigger := 0) -> void:
 			_settle(target.id, 1)
 		else:
 			Net.send("claim", [target.id])
+	elif err <= tol * 0.9 and far > reach:
+		Speech.queue("Missed, too far for that cartridge.")
 	elif err < 30.0:
 		Speech.queue("Missed, " + _why(target, aimed, to, err <= tol))
+
+## More pellets fill the pattern better, which matters most on small birds.
+func _pattern(b: Bird) -> float:
+	return clampf(pow(shell["count"] / 286.0, 0.12 + 0.3 * _info(b.kind).get("small", 0.4)), 0.75, 1.1)
 
 func _why(b: Bird, aimed: Vector3, to: Vector3, lined_up: bool) -> String:
 	if lined_up:
@@ -470,7 +531,10 @@ func _drop(b: Bird, mine: bool) -> void:
 	falling.append({"pos": b.pos, "vel": b.vel, "label": b.label, "mine": mine})
 
 func select_barrel() -> void:
-	if Config.gun == 1:
+	if one_at_a_time():
+		Speech.now("This gun has one barrel and %d shots." % gun["shots"])
+		return
+	if gun["type"] == "sxs":
 		Speech.now("Side by side has two triggers. Space for the right barrel, Enter for the left.")
 		return
 	first_barrel = 1 - first_barrel
@@ -480,8 +544,11 @@ func select_barrel() -> void:
 func start_reload() -> void:
 	if reload_left > 0.0:
 		return
-	if chamber[0] and chamber[1]:
+	if loaded() == chamber.size():
 		Speech.now("Already loaded.")
+		return
+	if one_at_a_time():
+		reload_left = 0.55
 		return
 	var spent := int(not chamber[0]) + int(not chamber[1])
 	var total: float = gun["reload"] - (0.7 if spent == 1 else 0.0)
@@ -491,13 +558,31 @@ func start_reload() -> void:
 		_reload_cues.append([total - 1.75, "shell_in"])
 
 func _reload(dt: float) -> void:
+	if not _action.is_empty():
+		_action[0] -= dt
+		if _action[0] <= 0.0:
+			Sfx.flat(_action[1], -7.0)
+			_action = []
 	if reload_left <= 0.0:
 		return
 	reload_left -= dt
+	if one_at_a_time():
+		if reload_left <= 0.0:
+			# The first cartridge goes straight in the breech, the rest into the magazine.
+			var empty := loaded() == 0
+			chamber[chamber.rfind(false)] = true
+			Sfx.flat("shell_in", -4.0, randf_range(-0.1, 0.1))
+			if empty:
+				_action = [0.3, "bolt_close"]
+			if loaded() < chamber.size():
+				reload_left = 0.95 if empty else 0.7
+			elif not empty:
+				Sfx.flat("dry", -8.0, 0.0, 0.9)
+		return
 	while not _reload_cues.is_empty() and reload_left <= _reload_cues[0][0]:
 		Sfx.flat(_reload_cues.pop_front()[1], -5.0, randf_range(-0.15, 0.15))
 	if reload_left <= 0.0:
-		chamber = [true, true]
+		chamber = _full()
 		Sfx.flat("gun_close", -3.0)
 
 # ---------------------------------------------------------------- birds
@@ -512,7 +597,7 @@ func start_or_continue() -> void:
 			_start_drive()
 	elif phase == "final":
 		_finish_day()
-	elif phase == "drive" and Config.gun == 1:
+	elif phase == "drive" and gun["type"] == "sxs":
 		fire(1)
 
 func _start_drive() -> void:
@@ -530,7 +615,7 @@ func _start_drive() -> void:
 	time_left = drive_seconds
 	drive_shots = 0
 	drive_hits = 0
-	chamber = [true, true]
+	chamber = _full()
 	reload_left = 0.0
 	_spawn = randf_range(6.0, 35.0)
 	_spawn_other = randf_range(10.0, 40.0)
@@ -687,18 +772,25 @@ func _path(b: Bird, along: float) -> Vector3:
 		p.y += sin(b.phase * 2.0 + along * 0.21) * 1.2
 	return p
 
+## Moves a bird along. False once it has flown right away.
+func _advance(b: Bird, dt: float) -> bool:
+	b.gone += b.speed * dt
+	var p := _path(b, b.gone)
+	b.vel = (p - b.pos) / dt
+	b.pos = p
+	return b.gone <= b.length
+
+func _hears_wings(_b: Bird, far: float) -> bool:
+	return far < 95.0
+
 func _fly(dt: float) -> void:
 	for b: Bird in birds.duplicate():
-		b.gone += b.speed * dt
-		var p := _path(b, b.gone)
-		b.vel = (p - b.pos) / dt
-		b.pos = p
-		if b.gone > b.length:
+		if not _advance(b, dt):
 			Sfx.release(b.wings)
 			birds.erase(b)
 			continue
 		var far := b.pos.distance_to(muzzle())
-		if b.wings == null and far < 95.0:
+		if b.wings == null and _hears_wings(b, far):
 			b.wings = Sfx.loop_at("wings_" + b.kind, b.pos, 6.0 if b.mine else 0.0, 11.0, randf_range(0.95, 1.05))
 		if b.wings:
 			b.wings.pos = b.pos
@@ -706,8 +798,8 @@ func _fly(dt: float) -> void:
 		b.call_in -= dt
 		if b.call_in <= 0.0:
 			b.call_in = randf_range(1.8, 3.4)
-			if randf() < SPECIES[b.kind]["call"]:
-				var v = Sfx.at("call_" + b.kind, b.pos, 2.0 if b.mine else -4.0, 13.0, randf_range(0.96, 1.05))
+			if randf() < _info(b.kind)["call"] * b.chatty:
+				var v = Sfx.at("call_" + b.kind, b.pos, 2.0 if b.mine else -4.0, _info(b.kind).get("carry", 13.0), randf_range(0.96, 1.05))
 				if v:
 					v.vel = b.vel
 		if not b.mine and in_charge():
@@ -737,12 +829,19 @@ func _fall(dt: float) -> void:
 		f["pos"] += f["vel"] * dt
 		if f["pos"].y <= 0.0:
 			var p: Vector3 = f["pos"]
-			p = Vector3(clampf(p.x, -FIELD_X + 2, FIELD_X - 2), 0, clampf(p.z, FIELD_FRONT + 2, FIELD_BACK - 2))
+			p = _on_ground(p)
 			f["pos"] = p
-			Sfx.at("thump", p, 3.0, 12.0)
+			_landed(p)
 			falling.erase(f)
 			if f["mine"]:
 				downs.append(f)
+
+## Where a bird ends up, kept inside the ground the dog can reach.
+func _on_ground(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, -FIELD_X + 2, FIELD_X - 2), 0, clampf(p.z, FIELD_FRONT + 2, FIELD_BACK - 2))
+
+func _landed(p: Vector3) -> void:
+	Sfx.at("thump", p, 3.0, 12.0)
 
 func _end_drive() -> void:
 	if online and in_charge():
@@ -779,6 +878,9 @@ func _finish_day() -> void:
 
 # ---------------------------------------------------------------- the dog
 
+func _is_water(_p: Vector3) -> bool:
+	return false
+
 func send_dog() -> void:
 	if dog_state != "heel":
 		Speech.now("Your dog is already working.")
@@ -814,7 +916,7 @@ func _dog(dt: float) -> void:
 	match dog_state:
 		"heel":
 			# Between drives the dog waits at the next peg and barks to guide you.
-			goal = peg_pos(peg) if phase == "walk" else pos + Vector3(1.0, 0, 0.6)
+			goal = spot() if phase == "walk" else pos + Vector3(1.0, 0, 0.6)
 			if phase == "walk" and not _at_peg:
 				_next_bark -= dt
 				if _next_bark <= 0.0 and dog_pos.distance_to(goal) < 1.0:
@@ -837,10 +939,15 @@ func _dog(dt: float) -> void:
 				Speech.queue("Good dog. %s to hand.%s" % [String(dog_bird["label"]).capitalize(), more])
 				dog_bird = {}
 	var before := dog_pos
-	dog_pos = dog_pos.move_toward(goal, (9.0 if dog_state == "out" else 7.0) * dt)
+	var swimming := _is_water(dog_pos)
+	dog_pos = dog_pos.move_toward(goal, (4.0 if swimming else (9.0 if dog_state == "out" else 7.0)) * dt)
 	var moving := before.distance_to(dog_pos) > 0.03 and dog_pos.distance_to(pos) > 1.6
+	if _dog_run and swimming != _dog_swims:
+		Sfx.release(_dog_run)
+		_dog_run = null
 	if moving and _dog_run == null:
-		_dog_run = Sfx.loop_at("dog_run", dog_pos, -2.0, 6.0, 1.25)
+		_dog_swims = swimming
+		_dog_run = Sfx.loop_at("dog_swim" if swimming else "dog_run", dog_pos, -2.0, 6.0, 1.0 if swimming else 1.25)
 	elif not moving and _dog_run:
 		Sfx.release(_dog_run)
 		_dog_run = null
@@ -920,9 +1027,8 @@ func status() -> void:
 		var clock := "%d minutes %d seconds left. " % [int(maxf(time_left, 0)) / 60, int(maxf(time_left, 0)) % 60] if phase == "drive" else ""
 		Speech.now("%s%s %d down to pick up." % [clock, _standing(), downs.size()])
 		return
-	var loaded := int(chamber[0]) + int(chamber[1])
 	if phase == "drive":
-		Speech.now("%d minutes %d seconds left. %s, %s. %s loaded. %d down to pick up." % [int(time_left) / 60, int(time_left) % 60, _count(drive_hits, "bird"), _count(drive_shots, "shot"), _count(loaded, "cartridge"), downs.size()])
+		Speech.now("%d minutes %d seconds left. %s, %s. %s loaded. %d down to pick up." % [int(time_left) / 60, int(time_left) % 60, _count(drive_hits, "bird"), _count(drive_shots, "shot"), _count(loaded(), "cartridge"), downs.size()])
 	else:
 		Speech.now("Before drive %d of 6. Today: %s with %s, %d picked up." % [drive + 1, _count(hits, "bird"), _count(shots, "shot"), picked])
 
@@ -937,7 +1043,7 @@ func _side() -> float:
 
 ## Where you stand at the peg. Two players stand side by side.
 func _stand() -> Vector3:
-	return peg_pos(peg) + (Vector3(1.4 * _side(), 0, 0) if online else Vector3.ZERO)
+	return spot() + (Vector3(1.4 * _side(), 0, 0) if online else Vector3.ZERO)
 
 func _standing() -> String:
 	if hits == friend_hits:
@@ -1014,7 +1120,7 @@ func _award(b: Bird, who: int) -> void:
 func _on_friend_shot(which: int) -> void:
 	friend_shots += 1
 	friend_drive_shots += 1
-	Sfx.at(GUNS[which]["sound"], friend_pos + Vector3(0, 1.5, 0), 0.0, 5.0, randf_range(0.98, 1.02), true)
+	Sfx.at(Guns.LIST[which]["sound"], friend_pos + Vector3(0, 1.5, 0), 0.0, 5.0, Guns.LIST[which]["tone"] * randf_range(0.98, 1.02), true)
 
 func _on_friend_moved(to: Vector3, their_time: float) -> void:
 	_friend_step += to.distance_to(friend_pos)

@@ -20,7 +20,7 @@ signal neighbour_shot(at: Vector3)
 signal drive_ended(host_hits: int, host_shots: int, guest_hits: int, guest_shots: int)
 
 const PORT := 58273
-const VERSION := 1          # raise when two versions can no longer play together
+const VERSION := 2          # raise when two versions can no longer play together
 const GIVE_UP := 120.0
 
 var port := PORT
@@ -161,7 +161,7 @@ func send(what: StringName, args := []) -> void:
 @rpc("any_peer", "reliable") func claim(id: int) -> void: bird_claimed.emit(id)
 @rpc("authority", "reliable") func refuse() -> void: claim_refused.emit()
 @rpc("authority", "reliable") func kill(id: int, who: int, at: Vector3, vel: Vector3) -> void: bird_killed.emit(id, who, at, vel)
-@rpc("any_peer", "reliable") func shot(gun: int) -> void: friend_shot.emit(clampi(gun, 0, 1))
+@rpc("any_peer", "reliable") func shot(gun: int) -> void: friend_shot.emit(clampi(gun, 0, Guns.LIST.size() - 1))
 @rpc("any_peer", "unreliable_ordered") func moved(pos: Vector3, time_left: float) -> void: friend_moved.emit(pos, time_left)
 @rpc("authority", "reliable") func neighbour(at: Vector3) -> void: neighbour_shot.emit(at)
 @rpc("authority", "reliable") func end_drive(hh: int, hs: int, gh: int, gs: int) -> void: drive_ended.emit(hh, hs, gh, gs)

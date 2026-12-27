@@ -1,6 +1,7 @@
 DRIVEN HUNT - where the sounds come from
 Every sound is a real recording or recorded studio effect. None are computer generated. All licences allow use in games that are sold.
-Recordings were trimmed, filtered and levelled.
+Recordings were trimmed, filtered, layered and levelled. Goose wings, and the wings of duck other than mallard and
+goldeneye, are recordings of other birds played at the right speed for that kind.
 
 CREDIT REQUIRED (Creative Commons Attribution), from freesound.org unless noted:
   Pheasant crow with wing flap - Sonic-ranger (sound 234382)
@@ -12,7 +13,21 @@ CREDIT REQUIRED (Creative Commons Attribution), from freesound.org unless noted:
   Shotgun handling - Carmelomike (255215), ryanconway (260738), DrinkingWindGames (789644)
   Rooks and open country, Luttons, Yorkshire - david m, Radio Aporee (archive.org, aporee_34250_39377), CC BY 3.0
 
+DUCK FLIGHTING - from inaturalist.org, Creative Commons Attribution 4.0 (sound numbers in brackets):
+  Mallard calls, mallard wings - Andrejus Gaidamavičius (1738382, 1802224); mallard - Clément Maouche (1754896)
+  Goldeneye wings - Andrejus Gaidamavičius (1344722)
+  Teal - Lennart Hudel (1757953)
+  Wigeon - Christoph Moning (162708), Dave (586427); tufted duck - Christoph Moning (162589, 162717)
+  Pintail, shoveler - Dan MacNeal (1369793, 701051); gadwall - Mary Krieger (1428951)
+  Greylag, Canada and pink-footed geese, moorhen - Andrew Skotnicki (1748768, 1766937, 1770127, 1755820, 1741746)
+  White-fronted geese - Evgeny Marinkin (1949333), FloraJenensis (1737798)
+  Curlew - u101125 (1731737), Kathryn (1815679); tawny owl - Nigel Bentley (1745086)
+  Coot - Maria Duynisveld (1731374), Yves Bas (1762063)
+
 FREE OF COPYRIGHT (CC0):
+  Pink-footed geese - j_bur (inaturalist.org 2182005); tawny owl - mumbabumba (inaturalist.org 1733775)
+  Semi-automatic and pump gun shots - cedarstudios (freesound 148841); 10 bore shot - Clueless79 (freesound 544676)
+  Splashes, lapping water, ducks on a pond - The Red Library, archive.org
   Eurasian woodcock - ChristianSW, Wikimedia Commons
   Over and under shotgun shots - MATRIXXX_ (405504, 408099, 473846); shot echo - hyperix6 (660299)
   Wood pigeon - D4XX (607224), SamuelGremaud (517793); pigeons flying off - csaszi (528250)

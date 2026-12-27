@@ -58,8 +58,8 @@ func _process(_d: float) -> void:
 			# Test only: point straight at the bird so both players race for the same ones.
 			var d2 = g.lead_point(b) - g.muzzle()
 			g.yaw = rad_to_deg(atan2(d2.x, -d2.z)); g.pitch = rad_to_deg(atan2(d2.y, Vector2(d2.x, d2.z).length()))
-			if g.elevation(b) > 25 and randf() < 0.3: g.fire(0 if g.chamber[0] or Config.gun == 0 else 1)
-		if not g.chamber[0] and not g.chamber[1]: g.start_reload()
+			if g.elevation(b) > 25 and randf() < 0.3: g.fire(0 if g.gun["type"] != "sxs" or g.chamber[0] else 1)
+		if g.loaded() == 0: g.start_reload()
 func sorted(d: Dictionary) -> Array:
 	var k := d.keys(); k.sort()
 	return k.map(func(x): return [x, d[x]])

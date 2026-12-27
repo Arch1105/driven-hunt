@@ -2,11 +2,15 @@ extends Control
 ## Menus, keys, controller and the large-print screen. Everything shown is also spoken.
 
 const HELP := [
-	"You are one of ten guns on a driven shoot. There are six drives of five minutes. After each drive you move up two pegs.",
+	"There are two kinds of shooting. On a pheasant shoot you are one of ten guns. There are six drives of five minutes. After each drive you move up two pegs.",
 	"Walk with W, A, S and D. Hold Shift to run between drives. Your dog barks at your next peg. F says where your peg is, and N takes you straight there.",
 	"Left and right arrows swing the gun and turn you. Up and down arrows raise and lower it. What you hear in the middle is straight in front of you. Sounds behind you are duller.",
 	"Listen for wings and calls, then swing until the bird is in the middle. The aim clicks get faster as you get close. High clicks mean raise the gun, low clicks mean lower it. A quick double click means shoot.",
-	"Space shoots. You have two cartridges. R reloads. B changes which barrel fires first on the over and under. On the side by side, Space is the right barrel and Enter is the left.",
+	"Space shoots. R reloads. B changes which barrel fires first on the over and under. On the side by side, Space is the right barrel and Enter is the left.",
+	"Choose your gun is the first item in the main menu. After the gun you choose the cartridge. More grams means a fuller pattern and more kick. Bigger pellets carry further and are needed for geese, but there are fewer of them, so small birds can slip through.",
+	"Semi-automatic and pump guns hold three cartridges. R loads them one at a time, and you can shoot before it is full.",
+	"In duck flighting you wait in a hide beside the water as it gets dark, with other guns hidden around it. Duck may circle before they drop in, or go straight over. Any shot makes nearby birds flare up and turn away. Some evenings are very busy and some are very quiet. You cannot shoot birds that are sitting on the water.",
+	"Every kind sounds different. Teal whistle and come fast and low. Goldeneye wings whistle. Wigeon give a long whistle. Geese can be heard from far away. V tells you what is nearest and how far it is.",
 	"Q sends your dog to fetch a bird. E picks one up yourself if you walk to it.",
 	"To play online, both players need to be on the same home network. One chooses Create a game and reads out the code. The other chooses Join a game and types it. You share a peg and the same birds, and whoever hits a bird first gets it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
@@ -14,11 +18,17 @@ const HELP := [
 	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird, and A is Enter.",
 ]
 
+# Main menu places
+enum {M_GUN, M_PHEASANT, M_DUCK, M_ONLINE, M_SETTINGS, M_HELP, M_UPDATE, M_EXIT}
+
 var screen := ""
 var items: Array = []
 var index := 0
 var game: Match
 var last_summary := {}
+var _gun_at := 0              # the gun being looked at in the gun menus
+var _site := 0
+var _others := 5
 var _trigger := [false, false]
 var _stick_ready := true
 var _title: Label
@@ -55,7 +65,7 @@ func _ready() -> void:
 	Updater.checked.connect(_on_checked)
 	Updater.check_failed.connect(_on_check_failed)
 	Updater.progress.connect(func(p): if screen == "updating": Speech.now("%d percent." % p))
-	Updater.update_failed.connect(func(why): _main_menu(why + " ", 4))
+	Updater.update_failed.connect(func(why): _main_menu(why + " ", M_UPDATE))
 	Updater.installing.connect(_on_installing)
 	var updated := Config.last_version != "" and Updater.newer(Updater.version, Config.last_version)
 	if Config.last_version != Updater.version:
@@ -81,7 +91,7 @@ func _show(name_: String, title: String, list: Array, intro := "", at := 0) -> v
 	Speech.now(intro + _item_text())
 
 func _item_text() -> String:
-	return "%s. %d of %d." % [items[index], index + 1, items.size()]
+	return "%s. %d of %d." % [String(items[index]).trim_suffix("."), index + 1, items.size()]
 
 func _draw_menu() -> void:
 	var t := ""
@@ -90,31 +100,28 @@ func _draw_menu() -> void:
 	_body.text = t
 
 func _main_menu(intro := "", at := 0) -> void:
-	_show("main", "Driven Hunt", ["Pheasant shoot", "Play online with a friend", "Settings", "How to play", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
+	_show("main", "Driven Hunt", ["Choose your gun: %s" % _gun_text(), "Pheasant shoot", "Duck flighting", "Play online with a friend", "Settings", "How to play", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
 
 func _settings(at := 0, intro := "") -> void:
 	_show("settings", "Settings", _settings_list(), intro, at)
 
 func _settings_list() -> Array:
-	return ["Difficulty: " + Config.DIFFICULTIES[Config.difficulty], "Gun: " + Config.GUNS[Config.gun],
+	return ["Difficulty: " + Config.DIFFICULTIES[Config.difficulty],
 		"Aim clicks: " + ("on" if Config.aim_guide else "off"), "Background volume: %d" % Config.ambience,
 		"Game volume: %d" % Config.effects, "Headphone test", "Your online name: " + (Config.player_name if Config.player_name != "" else "not set"), "Back"]
 
 func _change(by: int) -> void:
 	match index:
 		0: Config.difficulty = posmod(Config.difficulty + by, 3)
-		1: Config.gun = posmod(Config.gun + by, 2)
-		2: Config.aim_guide = not Config.aim_guide
-		3: Config.ambience = clampi(Config.ambience + by, 0, 10)
-		4: Config.effects = clampi(Config.effects + by, 1, 10)
+		1: Config.aim_guide = not Config.aim_guide
+		2: Config.ambience = clampi(Config.ambience + by, 0, 10)
+		3: Config.effects = clampi(Config.effects + by, 1, 10)
 		_: return
 	Config.save()
 	Sfx.apply_volumes()
 	items = _settings_list()
 	_draw_menu()
-	if index == 1:
-		Sfx.flat(Match.GUNS[Config.gun]["sound"], -8.0)
-	elif index == 4:
+	if index == 3:
 		Sfx.flat("bark", -4.0)
 	else:
 		Sfx.flat("menu_move")
@@ -134,16 +141,18 @@ func _choose() -> void:
 	match screen:
 		"main":
 			match index:
-				0: _pegs()
-				1:
+				M_GUN: _gun_menu()
+				M_PHEASANT: _pegs()
+				M_DUCK: _sites()
+				M_ONLINE:
 					if Config.player_name == "":
 						_type("first_name", "Type your name, then press Enter. Your friend will hear it.")
 					else:
 						_online()
-				2: _settings(0, "Settings. Left and right arrows change a setting. ")
-				3: _show("help", "How to play", HELP, "How to play. Up and down arrows move through it, Escape goes back. ")
-				4: _check_updates()
-				5:
+				M_SETTINGS: _settings(0, "Settings. Left and right arrows change a setting. ")
+				M_HELP: _show("help", "How to play", HELP, "How to play. Up and down arrows move through it, Escape goes back. ")
+				M_UPDATE: _check_updates()
+				M_EXIT:
 					Speech.now("Goodbye.")
 					await get_tree().create_timer(0.8).timeout
 					get_tree().quit()
@@ -151,22 +160,38 @@ func _choose() -> void:
 			if Net.connected:
 				Net.send("day", [index + 1, Config.difficulty])
 			_start(index + 1)
+		"guns":
+			_gun_at = index
+			Sfx.flat(Guns.LIST[_gun_at]["sound"], -8.0, 0.0, Guns.LIST[_gun_at]["tone"])
+			_load_menu()
+		"loads":
+			Config.gun = _gun_at
+			Config.load_id = Guns.loads_for(_gun_at)[index]
+			Config.save()
+			Sfx.flat("shell_in", -4.0)
+			_main_menu("You have the %s. " % _gun_text(), M_GUN)
+		"sites":
+			_site = index
+			_others_menu()
+		"others":
+			_others = index + Flight.LEAST_GUNS
+			_start_flight()
 		"online":
 			match index:
 				0: _create()
 				1: _type("code", "Type your friend's code, then press Enter.", true)
-				2: _main_menu("", 1)
+				2: _main_menu("", M_ONLINE)
 		"wait":
 			if index == 0:
 				Speech.now(_wait_text())
 			else:
 				_back()
 		"settings":
-			if index == 7:
-				_main_menu("", 2)
-			elif index == 6:
-				_type("name", "Type your name, then press Enter.")
+			if index == 6:
+				_main_menu("", M_SETTINGS)
 			elif index == 5:
+				_type("name", "Type your name, then press Enter.")
+			elif index == 4:
 				_headphone_test()
 			else:
 				_change(1)
@@ -177,12 +202,17 @@ func _choose() -> void:
 				_show("updating", "Downloading the update", ["Cancel"], "Downloading. ")
 				Updater.start()
 			else:
-				_main_menu("", 4)
+				_main_menu("", M_UPDATE)
 		"updating": _back()
 		"pause":
 			match items[index]:
 				"Carry on": _resume()
-				"Start the day again": _start_over()
+				"Start the day again", "Start the flight again": _start_over()
+				"Pack up early":
+					_unpause()
+					screen = "game"
+					items = []
+					game.pack_up()
 				_: _leave()
 		"results": _main_menu()
 
@@ -190,17 +220,21 @@ func _back() -> void:
 	match screen:
 		"pegs":
 			Net.close()
-			_main_menu()
+			_main_menu("", M_PHEASANT)
+		"guns": _main_menu("", M_GUN)
+		"loads": _gun_menu(_gun_at)
+		"sites": _main_menu("", M_DUCK)
+		"others": _sites(_site)
 		"results": _main_menu()
-		"settings": _main_menu("", 2)
-		"help": _main_menu("", 3)
-		"online": _main_menu("", 1)
+		"settings": _main_menu("", M_SETTINGS)
+		"help": _main_menu("", M_HELP)
+		"online": _main_menu("", M_ONLINE)
 		"checking", "offer":
 			_asked = false
-			_main_menu("", 4)
+			_main_menu("", M_UPDATE)
 		"updating":
 			Updater.cancel()
-			_main_menu("Update cancelled. ", 4)
+			_main_menu("Update cancelled. ", M_UPDATE)
 		"wait":
 			Net.close()
 			_online()
@@ -219,6 +253,44 @@ func _pegs(intro := "") -> void:
 	for i in range(1, Match.PEGS + 1):
 		list.append("Peg %d" % i)
 	_show("pegs", "Choose your peg", list, intro + "Choose your peg. Peg 1 is the left end of the line and peg 10 is the right end. ", 4)
+
+# ---------------------------------------------------------- guns and flighting
+
+func _gun_text() -> String:
+	return "%s, with %s" % [Guns.LIST[Config.gun]["name"], Guns.LOADS[Config.load_id]["name"]]
+
+func _gun_menu(at := -1) -> void:
+	var list := []
+	for g in Guns.LIST:
+		list.append("%s. %s" % [g["name"], g["about"]])
+	_show("guns", "Choose your gun", list, "Choose your gun. ", Config.gun if at < 0 else at)
+
+func _load_menu() -> void:
+	var ids := Guns.loads_for(_gun_at)
+	var list := []
+	for id in ids:
+		list.append("%s. %s" % [Guns.LOADS[id]["name"], Guns.LOADS[id]["for"]])
+	var want: String = Config.load_id if _gun_at == Config.gun else Guns.LIST[_gun_at]["load"]
+	_show("loads", "Choose your cartridge", list, "%s. Now choose your cartridge. Steel must be used for duck and geese. " % Guns.LIST[_gun_at]["name"], ids.find(want))
+
+func _sites(at := 0) -> void:
+	var list := []
+	for s in Flight.SITES:
+		list.append("%s. %s" % [s["name"], s["about"]])
+	_show("sites", "Duck flighting", list, "Duck flighting. Choose where to go. ", at)
+
+func _others_menu() -> void:
+	var list := []
+	for n in range(Flight.LEAST_GUNS, Flight.MOST_GUNS + 1):
+		list.append("%d other guns" % n)
+	_show("others", "How many other guns", list, "How many other guns do you want around the water? ", _others - Flight.LEAST_GUNS)
+
+func _start_flight() -> void:
+	var f := Flight.new()
+	f.set_up(_site, _others)
+	last_summary = {"flight": true}
+	_play(f)
+	f.begin()
 
 # ----------------------------------------------------------------- updates
 
@@ -242,9 +314,9 @@ func _on_checked(available: bool, latest: String) -> void:
 		if available:
 			_offer_update()
 		else:
-			_main_menu("You have the newest version, %s. " % Updater.version, 4)
+			_main_menu("You have the newest version, %s. " % Updater.version, M_UPDATE)
 	elif available and screen == "main":
-		items[4] = "Update to version %s" % latest
+		items[M_UPDATE] = "Update to version %s" % latest
 		_draw_menu()
 		Speech.queue(_update_news())
 
@@ -260,7 +332,7 @@ func _on_check_failed() -> void:
 			Updater.check()
 		return
 	if _asked and screen == "checking":
-		_main_menu("Could not check for updates. Make sure you are connected to the internet. ", 4)
+		_main_menu("Could not check for updates. Make sure you are connected to the internet. ", M_UPDATE)
 	_asked = false
 
 func _offer_update() -> void:
@@ -336,11 +408,11 @@ func _type_key(event: InputEventKey) -> void:
 			return
 		KEY_ESCAPE:
 			if screen == "name":
-				_settings(6)
+				_settings(5)
 			elif screen == "code":
 				_online()
 			else:
-				_main_menu("", 1)
+				_main_menu("", M_ONLINE)
 			return
 		KEY_BACKSPACE:
 			_typed = _typed.left(-1)
@@ -371,27 +443,31 @@ func _typed_done() -> void:
 		if first:
 			_online("Hello %s. You both need to be on the same home network. " % text)
 		else:
-			_settings(6)
+			_settings(5)
 
 # ------------------------------------------------------------------ playing
 
 func _start(peg: int, difficulty := -1) -> void:
 	if game:
 		return
+	var m := Match.new()
+	m.online = Net.connected
+	if difficulty >= 0:
+		m.level = Match.LEVELS[difficulty]      # the same for both players
+	last_summary = {"peg": peg}
+	_play(m)
+	m.begin(peg)
+
+func _play(m: Match) -> void:
 	screen = "game"
 	items = []
-	game = Match.new()
-	game.online = Net.connected
-	if difficulty >= 0:
-		game.level = Match.LEVELS[difficulty]      # the same for both players
+	game = m
 	game.process_mode = Node.PROCESS_MODE_PAUSABLE
 	game.day_over.connect(_day_over)
 	game.rumble.connect(func(s, t):
 		for j in Input.get_connected_joypads():
 			Input.start_joy_vibration(j, s, s, t))
 	add_child(game)
-	last_summary = {"peg": peg}
-	game.begin(peg)
 
 func _pause() -> void:
 	if game.online:
@@ -403,7 +479,7 @@ func _pause() -> void:
 	get_tree().paused = true
 	for v in Sfx.voices:
 		v.player.stream_paused = true
-	_show("pause", "Paused", ["Carry on", "Start the day again", "Main menu"], "Paused. ")
+	_show("pause", "Paused", ["Carry on", "Pack up early", "Start the flight again", "Main menu"] if game is Flight else ["Carry on", "Start the day again", "Main menu"], "Paused. ")
 
 func _unpause() -> void:
 	get_tree().paused = false
@@ -425,7 +501,10 @@ func _drop_game() -> void:
 
 func _start_over() -> void:
 	_drop_game()
-	_start(last_summary["peg"])
+	if last_summary.has("flight"):
+		_start_flight()
+	else:
+		_start(last_summary["peg"])
 
 func _leave() -> void:
 	_drop_game()
@@ -444,11 +523,15 @@ func _finish(s: Dictionary) -> void:
 		list.append("%s: %d" % [k.capitalize(), s["kinds"][k]])
 	if s["online"]:
 		list.push_front("%s shot: %d, with %d shots" % [s["friend"], s["friend_hits"], s["friend_shots"]])
+	var flight: bool = s.get("mode", "") == "flight"
+	if flight:
+		list.append("The other %d guns shot: %d" % [s["guns"], s["others"]])
+		list.append("Duck and geese that came: %d" % s["seen"])
 	for i in s["history"].size():
 		list.append("Drive %d: %d birds, %d shots" % [i + 1, s["history"][i]["hits"], s["history"][i]["shots"]])
 	if s["low"] > 0:
 		list.append("Dangerous low shots: %d" % s["low"])
-	var intro := "The day is over. "
+	var intro := "The flight is over. " if flight else "The day is over. "
 	if s["online"]:
 		if s["hits"] == s["friend_hits"]:
 			intro += "It is a draw, %d birds each. " % s["hits"]
@@ -456,12 +539,13 @@ func _finish(s: Dictionary) -> void:
 			intro += "You win, %d birds to %d. " % [s["hits"], s["friend_hits"]]
 		else:
 			intro += "%s wins, %d birds to %d. " % [s["friend"], s["friend_hits"], s["hits"]]
-	if s["hits"] > Config.best:
-		Config.best = s["hits"]
+	var best_key := "best_flight" if flight else "best"
+	if s["hits"] > Config.get(best_key):
+		Config.set(best_key, s["hits"])
 		Config.save()
-		intro += "That is your best bag yet. "
-	list.append("Best bag: %d" % Config.best)
-	_show("results", "Your day", list, intro + "Arrow down to read your results, and Enter for the main menu. ")
+		intro += "That is your best %s yet. " % ("flight" if flight else "bag")
+	list.append("Best %s: %d" % ["flight" if flight else "bag", Config.get(best_key)])
+	_show("results", "Your flight" if flight else "Your day", list, intro + "Arrow down to read your results, and Enter for the main menu. ")
 
 func _process(delta: float) -> void:
 	if screen == "wait":
@@ -512,7 +596,7 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed:
 			_type_key(event)
 		elif event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B:
-			_main_menu("", 1)
+			_main_menu("", M_ONLINE)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
