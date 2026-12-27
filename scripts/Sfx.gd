@@ -29,6 +29,9 @@ var yaw := 0.0
 var voices: Array[Voice] = []
 var bank := {}
 var _amb: Array[AudioStreamPlayer] = []
+var _amb_now: Array = []
+var _clicks: Array[AudioStreamPlayer] = []
+var _click_pan: AudioEffectPanner
 var _counter := 0
 
 func _ready() -> void:
@@ -55,11 +58,22 @@ func _ready() -> void:
 		v.player.bus = "V%d" % i
 		add_child(v.player)
 		voices.append(v)
-	for i in 2:
+	for i in 4:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Ambience"
 		add_child(p)
 		_amb.append(p)
+	# The aim clicks have a channel to themselves, so a big flock can never crowd them out.
+	var cb := AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(cb, "Clicks")
+	_click_pan = AudioEffectPanner.new()
+	AudioServer.add_bus_effect(cb, _click_pan)
+	for i in 3:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Clicks"
+		add_child(p)
+		_clicks.append(p)
 	_load_bank()
 	apply_volumes()
 
@@ -78,6 +92,7 @@ func _load_bank() -> void:
 
 func apply_volumes() -> void:
 	AudioServer.set_bus_volume_db(1, linear_to_db(Config.effects / 10.0))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Clicks"), (Config.click_volume - 5) * 3.0)
 	AudioServer.set_bus_mute(2, Config.ambience == 0)
 	AudioServer.set_bus_volume_db(2, linear_to_db(maxf(Config.ambience, 0.1) / 10.0))
 
@@ -168,14 +183,43 @@ func flat(kind: String, gain := 0.0, pan := 0.0, pitch := 1.0) -> Voice:
 	v.player.play()
 	return v
 
-func ambience(kinds: Array) -> void:
-	for i in _amb.size():
-		_amb[i].stop()
-		if i < kinds.size() and bank.has(kinds[i]):
-			var s: AudioStream = bank[kinds[i]][0].duplicate()
-			s.loop = true
-			_amb[i].stream = s
-			_amb[i].play(randf() * s.get_length() * 0.5)
+## An aim click, on its own channel with its own volume.
+func click(kind: String, gain := 0.0, pan := 0.0, pitch := 1.0) -> void:
+	_counter += 1
+	var p := _clicks[_counter % _clicks.size()]
+	p.stream = _pick(kind)
+	p.volume_db = gain
+	p.pitch_scale = pitch
+	_click_pan.pan = clampf(pan, -1.0, 1.0)
+	p.play()
+
+## The background of a place, up to two recordings at once. It fades from one place to the next.
+func ambience(kinds: Array, seconds := 3.0) -> void:
+	if kinds == _amb_now:
+		return
+	_amb_now = kinds.duplicate()
+	for p in _amb:
+		if p.playing and not p.has_meta("leaving"):
+			p.set_meta("leaving", true)
+			var out := create_tween()
+			out.tween_property(p, "volume_db", -50.0, seconds)
+			out.tween_callback(func():
+				p.stop()
+				p.remove_meta("leaving"))
+	for kind in kinds:
+		var free: AudioStreamPlayer = null
+		for p in _amb:
+			if not p.playing:
+				free = p
+				break
+		if free == null or not bank.has(kind):
+			continue
+		var s: AudioStream = bank[kind][0].duplicate()
+		s.loop = true
+		free.stream = s
+		free.volume_db = -30.0
+		free.play(randf() * s.get_length() * 0.5)
+		create_tween().tween_property(free, "volume_db", 0.0, seconds * 0.6)
 
 func stop_world() -> void:
 	for v in voices:

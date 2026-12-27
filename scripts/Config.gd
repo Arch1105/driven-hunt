@@ -7,11 +7,16 @@ const DIFFICULTIES := ["Beginner", "Normal", "Expert"]
 var difficulty := 1
 var gun := 0
 var load_id := "30-6"
+var rifle := 0
+var rifle_load := "22-sub"
 var aim_guide := true
+var click_volume := 6      # 1 to 10
+var click_range := 0       # 0 is only in range, then 15 metres further for each step
 var ambience := 7
 var effects := 10
 var best := 0
 var best_flight := 0
+var best_rabbits := 0
 var player_name := ""
 var last_version := ""
 
@@ -25,15 +30,22 @@ func _ready() -> void:
 	if not Guns.fits(gun, load_id):
 		load_id = Guns.LIST[gun]["load"]
 	aim_guide = bool(c.get_value("s", "aim_guide", aim_guide))
+	rifle = clampi(int(c.get_value("s", "rifle", rifle)), 0, Rifles.LIST.size() - 1)
+	rifle_load = str(c.get_value("s", "rifle_load", rifle_load))
+	if not Rifles.fits(rifle, rifle_load):
+		rifle_load = Rifles.LIST[rifle]["load"]
+	click_volume = clampi(int(c.get_value("s", "click_volume", click_volume)), 1, 10)
+	click_range = clampi(int(c.get_value("s", "click_range", click_range)), 0, 10)
 	ambience = clampi(int(c.get_value("s", "ambience", ambience)), 0, 10)
 	effects = clampi(int(c.get_value("s", "effects", effects)), 1, 10)
 	best = int(c.get_value("s", "best", 0))
 	best_flight = int(c.get_value("s", "best_flight", 0))
+	best_rabbits = int(c.get_value("s", "best_rabbits", 0))
 	last_version = str(c.get_value("s", "last_version", ""))
 	player_name = str(c.get_value("s", "player_name", ""))
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k in ["difficulty", "gun", "load_id", "aim_guide", "ambience", "effects", "best", "best_flight", "player_name", "last_version"]:
+	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "player_name", "last_version"]:
 		c.set_value("s", k, get(k))
 	c.save(PATH)

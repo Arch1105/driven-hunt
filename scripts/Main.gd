@@ -2,24 +2,31 @@ extends Control
 ## Menus, keys, controller and the large-print screen. Everything shown is also spoken.
 
 const HELP := [
-	"There are two kinds of shooting. On a pheasant shoot you are one of ten guns. There are six drives of five minutes. After each drive you move up two pegs.",
+	"There are three kinds of shooting: pheasants, duck and geese, and rabbits. On a pheasant shoot you are one of ten guns. There are six drives of three minutes, each in a different place. After each drive you move up two pegs.",
 	"Walk with W, A, S and D. Hold Shift to run between drives. Your dog barks at your next peg. F says where your peg is, and N takes you straight there.",
 	"Left and right arrows swing the gun and turn you. Up and down arrows raise and lower it. What you hear in the middle is straight in front of you. Sounds behind you are duller.",
 	"Listen for wings and calls, then swing until the bird is in the middle. The aim clicks get faster as you get close. High clicks mean raise the gun, low clicks mean lower it. A quick double click means shoot.",
+	"In Settings you can make the aim clicks louder, and choose how far away they start. If they start before a bird is in range, those early clicks are dull. When they turn sharp, it is close enough to shoot.",
 	"Space shoots. R reloads. B changes which barrel fires first on the over and under. On the side by side, Space is the right barrel and Enter is the left.",
-	"Choose your gun is the first item in the main menu. After the gun you choose the cartridge. More grams means a fuller pattern and more kick. Bigger pellets carry further and are needed for geese, but there are fewer of them, so small birds can slip through.",
+	"Choose your gun is the first item in the main menu. You have a shotgun for birds and a rifle for rabbits. After the shotgun you choose the cartridge. More grams means a fuller pattern and more kick. Bigger pellets carry further and are needed for geese, but there are fewer of them, so small birds can slip through.",
 	"Semi-automatic and pump guns hold three cartridges. R loads them one at a time, and you can shoot before it is full.",
 	"In duck flighting you wait in a hide beside the water as it gets dark, with other guns hidden around it. Duck may circle before they drop in, or go straight over. Any shot makes nearby birds flare up and turn away. Some evenings are very busy and some are very quiet. You cannot shoot birds that are sitting on the water.",
+	"In rabbit stalking you can go anywhere. Listen for nibbling, hopping and running. Rabbits hear your footsteps, see you move, and smell you if the wind blows from you to them. Go slowly, and get low. If one thumps its foot, the others run for their holes. Wait quietly and they come back out.",
+	"Z lies down and gets up again. X kneels. B goes from standing to kneeling to lying down. The lower you are, the steadier and quieter you are, but the slower you move. Enter holds your breath for five seconds, which steadies the rifle.",
+	"F tells you where the warrens are and how many rabbits are out. N creeps to the nearest one, with the wind in your face. C tells you the wind. V describes the nearest rabbit and what it is doing.",
+	"Rabbits run in zigzags and sometimes leap. When one leaps, the clicks go high, so raise the rifle, or wait for it to land. Your bullet takes time to arrive, and the clicks already allow for that. Quiet rifles let you shoot again before the rest run.",
 	"Every kind sounds different. Teal whistle and come fast and low. Goldeneye wings whistle. Wigeon give a long whistle. Geese can be heard from far away. V tells you what is nearest and how far it is.",
 	"Q sends your dog to fetch a bird. E picks one up yourself if you walk to it.",
 	"To play online, both players need to be on the same home network. One chooses Create a game and reads out the code. The other chooses Join a game and types it. You share a peg and the same birds, and whoever hits a bird first gets it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
 	"Choose Check for updates in the main menu to get the newest version. The game downloads it, closes, and opens again by itself.",
-	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird, and A is Enter.",
+	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird or rabbit, and A is Enter. With a rifle, left trigger holds your breath and the right shoulder button changes between standing, kneeling and lying down.",
 ]
 
+const MENU_SOUND := ["amb_field", "amb_wind"]
+
 # Main menu places
-enum {M_GUN, M_PHEASANT, M_DUCK, M_ONLINE, M_SETTINGS, M_HELP, M_UPDATE, M_EXIT}
+enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_ONLINE, M_SETTINGS, M_HELP, M_UPDATE, M_EXIT}
 
 var screen := ""
 var items: Array = []
@@ -29,6 +36,9 @@ var last_summary := {}
 var _gun_at := 0              # the gun being looked at in the gun menus
 var _site := 0
 var _others := 5
+var _field := 0
+var _time := 0
+var _rifles := false          # looking at rifles in the gun menus, not shotguns
 var _trigger := [false, false]
 var _stick_ready := true
 var _title: Label
@@ -57,7 +67,7 @@ func _ready() -> void:
 	box.add_child(_title)
 	box.add_child(_body)
 	Speech.spoken.connect(func(t): if game: _body.text = t)
-	Sfx.ambience(["amb_field", "amb_wind"])
+	Sfx.ambience(MENU_SOUND)
 	Net.joined.connect(_on_joined)
 	Net.failed.connect(_on_failed)
 	Net.left.connect(_on_left)
@@ -100,29 +110,37 @@ func _draw_menu() -> void:
 	_body.text = t
 
 func _main_menu(intro := "", at := 0) -> void:
-	_show("main", "Driven Hunt", ["Choose your gun: %s" % _gun_text(), "Pheasant shoot", "Duck flighting", "Play online with a friend", "Settings", "How to play", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
+	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Play online with a friend", "Settings", "How to play", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
+
+enum {S_LEVEL, S_GUIDE, S_CLICKS, S_REACH, S_BACK, S_GAME, S_TEST, S_NAME, S_DONE}
 
 func _settings(at := 0, intro := "") -> void:
 	_show("settings", "Settings", _settings_list(), intro, at)
 
 func _settings_list() -> Array:
 	return ["Difficulty: " + Config.DIFFICULTIES[Config.difficulty],
-		"Aim clicks: " + ("on" if Config.aim_guide else "off"), "Background volume: %d" % Config.ambience,
+		"Aim clicks: " + ("on" if Config.aim_guide else "off"), "Aim click volume: %d" % Config.click_volume,
+		"Aim clicks start: " + ("when it is in range" if Config.click_range == 0 else "%d metres before it is in range" % (Config.click_range * 15)), "Background volume: %d" % Config.ambience,
 		"Game volume: %d" % Config.effects, "Headphone test", "Your online name: " + (Config.player_name if Config.player_name != "" else "not set"), "Back"]
 
 func _change(by: int) -> void:
 	match index:
-		0: Config.difficulty = posmod(Config.difficulty + by, 3)
-		1: Config.aim_guide = not Config.aim_guide
-		2: Config.ambience = clampi(Config.ambience + by, 0, 10)
-		3: Config.effects = clampi(Config.effects + by, 1, 10)
+		S_LEVEL: Config.difficulty = posmod(Config.difficulty + by, 3)
+		S_GUIDE: Config.aim_guide = not Config.aim_guide
+		S_CLICKS: Config.click_volume = clampi(Config.click_volume + by, 1, 10)
+		S_REACH: Config.click_range = clampi(Config.click_range + by, 0, 10)
+		S_BACK: Config.ambience = clampi(Config.ambience + by, 0, 10)
+		S_GAME: Config.effects = clampi(Config.effects + by, 1, 10)
 		_: return
 	Config.save()
 	Sfx.apply_volumes()
 	items = _settings_list()
 	_draw_menu()
-	if index == 3:
+	if index == S_GAME:
 		Sfx.flat("bark", -4.0)
+	elif index == S_CLICKS:
+		for i in 3:
+			get_tree().create_timer(0.15 * i).timeout.connect(func(): Sfx.click("guide", -13.0))
 	else:
 		Sfx.flat("menu_move")
 	Speech.now(items[index])
@@ -141,9 +159,10 @@ func _choose() -> void:
 	match screen:
 		"main":
 			match index:
-				M_GUN: _gun_menu()
+				M_GUN: _kinds()
 				M_PHEASANT: _pegs()
 				M_DUCK: _sites()
+				M_RABBIT: _fields()
 				M_ONLINE:
 					if Config.player_name == "":
 						_type("first_name", "Type your name, then press Enter. Your friend will hear it.")
@@ -160,16 +179,35 @@ func _choose() -> void:
 			if Net.connected:
 				Net.send("day", [index + 1, Config.difficulty])
 			_start(index + 1)
+		"kinds":
+			if index == 2:
+				_main_menu("", M_GUN)
+			else:
+				_rifles = index == 1
+				_gun_menu()
+		"fields":
+			_field = index
+			_times()
+		"times":
+			_time = index
+			_start_rabbits()
 		"guns":
 			_gun_at = index
-			Sfx.flat(Guns.LIST[_gun_at]["sound"], -8.0, 0.0, Guns.LIST[_gun_at]["tone"])
+			if _rifles:
+				Sfx.flat(Rifles.LOADS[Rifles.LIST[_gun_at]["load"]]["sound"], -8.0)
+			else:
+				Sfx.flat(Guns.LIST[_gun_at]["sound"], -8.0, 0.0, Guns.LIST[_gun_at]["tone"])
 			_load_menu()
 		"loads":
-			Config.gun = _gun_at
-			Config.load_id = Guns.loads_for(_gun_at)[index]
+			if _rifles:
+				Config.rifle = _gun_at
+				Config.rifle_load = Rifles.loads_for(_gun_at)[index]
+			else:
+				Config.gun = _gun_at
+				Config.load_id = Guns.loads_for(_gun_at)[index]
 			Config.save()
-			Sfx.flat("shell_in", -4.0)
-			_main_menu("You have the %s. " % _gun_text(), M_GUN)
+			Sfx.flat("round_in" if _rifles else "shell_in", -4.0)
+			_main_menu("You have the %s. " % (_rifle_text() if _rifles else _gun_text()), M_RABBIT if _rifles else M_GUN)
 		"sites":
 			_site = index
 			_others_menu()
@@ -187,11 +225,11 @@ func _choose() -> void:
 			else:
 				_back()
 		"settings":
-			if index == 6:
+			if index == S_DONE:
 				_main_menu("", M_SETTINGS)
-			elif index == 5:
+			elif index == S_NAME:
 				_type("name", "Type your name, then press Enter.")
-			elif index == 4:
+			elif index == S_TEST:
 				_headphone_test()
 			else:
 				_change(1)
@@ -207,8 +245,8 @@ func _choose() -> void:
 		"pause":
 			match items[index]:
 				"Carry on": _resume()
-				"Start the day again", "Start the flight again": _start_over()
-				"Pack up early":
+				"Start the day again", "Start the flight again", "Start again": _start_over()
+				"Pack up early", "Pack up":
 					_unpause()
 					screen = "game"
 					items = []
@@ -221,7 +259,10 @@ func _back() -> void:
 		"pegs":
 			Net.close()
 			_main_menu("", M_PHEASANT)
-		"guns": _main_menu("", M_GUN)
+		"kinds": _main_menu("", M_GUN)
+		"guns": _kinds(int(_rifles))
+		"fields": _main_menu("", M_RABBIT)
+		"times": _fields(_field)
 		"loads": _gun_menu(_gun_at)
 		"sites": _main_menu("", M_DUCK)
 		"others": _sites(_site)
@@ -259,13 +300,41 @@ func _pegs(intro := "") -> void:
 func _gun_text() -> String:
 	return "%s, with %s" % [Guns.LIST[Config.gun]["name"], Guns.LOADS[Config.load_id]["name"]]
 
+func _rifle_text() -> String:
+	return "%s, with %s" % [Rifles.LIST[Config.rifle]["name"], Rifles.LOADS[Config.rifle_load]["name"]]
+
+func _kinds(at := 0) -> void:
+	_show("kinds", "Choose your gun", ["Shotgun, for pheasants, duck and geese. You have the %s" % _gun_text(), "Rifle, for rabbits. You have the %s" % _rifle_text(), "Back"], "Choose your gun. ", at)
+
 func _gun_menu(at := -1) -> void:
 	var list := []
-	for g in Guns.LIST:
+	for g in (Rifles.LIST if _rifles else Guns.LIST):
 		list.append("%s. %s" % [g["name"], g["about"]])
-	_show("guns", "Choose your gun", list, "Choose your gun. ", Config.gun if at < 0 else at)
+	var now: int = Config.rifle if _rifles else Config.gun
+	_show("guns", "Choose your rifle" if _rifles else "Choose your shotgun", list, "Choose your rifle. " if _rifles else "Choose your shotgun. ", now if at < 0 else at)
+
+func _fields(at := -1) -> void:
+	var list := []
+	for p in Rabbits.PLACES:
+		list.append("%s. %s" % [p["name"], p["about"]])
+	_show("fields", "Rabbit stalking", list, "Rabbit stalking. Choose where to go. ", _field if at < 0 else at)
+
+func _times() -> void:
+	_show("times", "How long", Rabbits.TIMES.map(func(t): return t[0]), "How long do you want? ", _time)
+
+func _start_rabbits() -> void:
+	var r := Rabbits.new()
+	r.set_up(_field, _time)
+	last_summary = {"rabbits": true}
+	_play(r)
+	r.begin()
 
 func _load_menu() -> void:
+	if _rifles:
+		var rounds := Rifles.loads_for(_gun_at)
+		var names := rounds.map(func(id): return "%s. %s" % [Rifles.LOADS[id]["name"], Rifles.LOADS[id]["for"]])
+		_show("loads", "Choose your ammunition", names, "%s. Now choose your ammunition. " % Rifles.LIST[_gun_at]["name"], maxi(0, rounds.find(Config.rifle_load)))
+		return
 	var ids := Guns.loads_for(_gun_at)
 	var list := []
 	for id in ids:
@@ -408,7 +477,7 @@ func _type_key(event: InputEventKey) -> void:
 			return
 		KEY_ESCAPE:
 			if screen == "name":
-				_settings(5)
+				_settings(S_NAME)
 			elif screen == "code":
 				_online()
 			else:
@@ -443,7 +512,7 @@ func _typed_done() -> void:
 		if first:
 			_online("Hello %s. You both need to be on the same home network. " % text)
 		else:
-			_settings(5)
+			_settings(S_NAME)
 
 # ------------------------------------------------------------------ playing
 
@@ -479,7 +548,7 @@ func _pause() -> void:
 	get_tree().paused = true
 	for v in Sfx.voices:
 		v.player.stream_paused = true
-	_show("pause", "Paused", ["Carry on", "Pack up early", "Start the flight again", "Main menu"] if game is Flight else ["Carry on", "Start the day again", "Main menu"], "Paused. ")
+	_show("pause", "Paused", ["Carry on", "Pack up early", "Start the flight again", "Main menu"] if game is Flight else ["Carry on", "Pack up", "Start again", "Main menu"] if game is Rabbits else ["Carry on", "Start the day again", "Main menu"], "Paused. ")
 
 func _unpause() -> void:
 	get_tree().paused = false
@@ -498,11 +567,14 @@ func _drop_game() -> void:
 		game.free()
 		game = null
 	Sfx.stop_world()
+	Sfx.ambience(MENU_SOUND)
 
 func _start_over() -> void:
 	_drop_game()
 	if last_summary.has("flight"):
 		_start_flight()
+	elif last_summary.has("rabbits"):
+		_start_rabbits()
 	else:
 		_start(last_summary["peg"])
 
@@ -518,7 +590,9 @@ func _finish(s: Dictionary) -> void:
 	_drop_game()
 	Net.close()
 	var pct := roundi(100.0 * s["hits"] / s["shots"]) if s["shots"] > 0 else 0
-	var list := ["Birds shot: %d" % s["hits"], "Shots fired: %d, %d percent hit" % [s["shots"], pct], "Birds picked up: %d" % s["picked"]]
+	var rabbits: bool = s.get("mode", "") == "rabbits"
+	var what := "Rabbits" if rabbits else "Birds"
+	var list := ["%s shot: %d" % [what, s["hits"]], "Shots fired: %d, %d percent hit" % [s["shots"], pct], "%s picked up: %d" % [what, s["picked"]]]
 	for k in s["kinds"]:
 		list.append("%s: %d" % [k.capitalize(), s["kinds"][k]])
 	if s["online"]:
@@ -527,11 +601,16 @@ func _finish(s: Dictionary) -> void:
 	if flight:
 		list.append("The other %d guns shot: %d" % [s["guns"], s["others"]])
 		list.append("Duck and geese that came: %d" % s["seen"])
+	if rabbits:
+		list.append("Shot while running or jumping: %d" % s["moving"])
+		if s["furthest"] > 0:
+			list.append("Longest shot: %d metres" % s["furthest"])
+		list.append("Rabbits you got near: %d" % s["seen"])
 	for i in s["history"].size():
 		list.append("Drive %d: %d birds, %d shots" % [i + 1, s["history"][i]["hits"], s["history"][i]["shots"]])
 	if s["low"] > 0:
-		list.append("Dangerous low shots: %d" % s["low"])
-	var intro := "The flight is over. " if flight else "The day is over. "
+		list.append(("Shots with no ground behind them: %d" if rabbits else "Dangerous low shots: %d") % s["low"])
+	var intro := "The flight is over. " if flight else ("You head home. " if rabbits else "The day is over. ")
 	if s["online"]:
 		if s["hits"] == s["friend_hits"]:
 			intro += "It is a draw, %d birds each. " % s["hits"]
@@ -539,13 +618,13 @@ func _finish(s: Dictionary) -> void:
 			intro += "You win, %d birds to %d. " % [s["hits"], s["friend_hits"]]
 		else:
 			intro += "%s wins, %d birds to %d. " % [s["friend"], s["friend_hits"], s["hits"]]
-	var best_key := "best_flight" if flight else "best"
+	var best_key := "best_flight" if flight else ("best_rabbits" if rabbits else "best")
 	if s["hits"] > Config.get(best_key):
 		Config.set(best_key, s["hits"])
 		Config.save()
-		intro += "That is your best %s yet. " % ("flight" if flight else "bag")
-	list.append("Best %s: %d" % ["flight" if flight else "bag", Config.get(best_key)])
-	_show("results", "Your flight" if flight else "Your day", list, intro + "Arrow down to read your results, and Enter for the main menu. ")
+		intro += "That is your best %s yet. " % ("flight" if flight else ("evening" if rabbits else "bag"))
+	list.append("Best %s: %d" % ["flight" if flight else ("evening" if rabbits else "bag"), Config.get(best_key)])
+	_show("results", "Your flight" if flight else ("Your evening" if rabbits else "Your day"), list, intro + "Arrow down to read your results, and Enter for the main menu. ")
 
 func _process(delta: float) -> void:
 	if screen == "wait":
@@ -633,5 +712,7 @@ func _game_key(key: Key) -> void:
 		KEY_C: game.where_am_i()
 		KEY_F: game.where_is_peg()
 		KEY_N: game.go_to_peg()
+		KEY_Z: if game is Rabbits: game.lie_down()
+		KEY_X: if game is Rabbits: game.kneel()
 		KEY_L: Speech.repeat_last()
 		KEY_ESCAPE: _pause()

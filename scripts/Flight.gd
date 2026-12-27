@@ -11,10 +11,13 @@ const MOST_GUNS := 10
 ## flocks: how many lots of birds to expect on an ordinary evening.
 const SITES := [
 	{"name": "Flight pond", "about": "A small pond in the trees, fed with barley. Mostly teal and mallard, dropping in close.", "size": 18.0, "flocks": 15.0,
+		"sound": ["amb_night_pond"], "water": "lapping", "life": [["owl", 5], ["coot", 4], ["waterrail", 2], ["fish", 3], ["fox", 1], ["barnowl", 1]],
 		"birds": {"mallard": 9, "teal": 8, "wigeon": 3, "gadwall": 2, "shoveler": 1, "pintail": 1, "tufted": 1, "greylag": 2, "canada": 2, "pinkfoot": 1}},
 	{"name": "Farm reservoir", "about": "Open water on the farm. A good mixture, with plenty of geese.", "size": 36.0, "flocks": 21.0,
+		"sound": ["amb_night_reservoir"], "water": "waves_stone", "life": [["lapwing", 4], ["coot", 4], ["grebe", 2], ["barnowl", 2], ["littleowl", 2], ["fox", 1], ["sheep", 1], ["fish", 1]],
 		"birds": {"mallard": 8, "teal": 5, "wigeon": 5, "gadwall": 4, "shoveler": 2, "pintail": 2, "tufted": 5, "goldeneye": 2, "greylag": 5, "canada": 5, "pinkfoot": 2, "whitefront": 1}},
 	{"name": "Big lake", "about": "Wide open water where geese roost. The most birds and every kind, but often higher.", "size": 62.0, "flocks": 30.0,
+		"sound": ["amb_night_lake"], "water": "waves_lake", "life": [["curlew", 5], ["redshank", 3], ["snipe", 2], ["plover", 2], ["heron", 2], ["coot", 2], ["owl", 1]],
 		"birds": {"mallard": 7, "teal": 5, "wigeon": 8, "gadwall": 3, "shoveler": 2, "pintail": 4, "tufted": 6, "goldeneye": 6, "greylag": 6, "canada": 4, "pinkfoot": 8, "whitefront": 4}},
 ]
 
@@ -58,7 +61,6 @@ var seen := 0
 var swapped := false
 var _next_flock := 10.0
 var _sort_in := 0.0
-var _dusk := 6.0
 
 func _init() -> void:
 	super()
@@ -85,7 +87,11 @@ func _round(angle: float, far: float, up := 0.0) -> Vector3:
 func _add_water() -> void:
 	# Small waves on your own bank, and along it to each side.
 	for a in [0.0, -0.9, 0.9]:
-		_stream.append(Sfx.loop_at("lapping", _round(a, size - 1.0), -9.0, 5.0, 1.0 + a * 0.05))
+		_stream.append(Sfx.loop_at(SITES[site]["water"], _round(a, size - 1.0), {0: -13.0, 1: -8.0, 2: -7.0}[site], 5.0, 1.0 + a * 0.05))
+	_scene()
+
+func _place() -> Dictionary:
+	return SITES[site]
 
 func begin(_start := 0) -> void:
 	pos = spot() + Vector3(-5.0, 0, 18.0)
@@ -103,9 +109,6 @@ func _info(kind: String) -> Dictionary:
 ## How far this gun and cartridge will bring down this kind of bird.
 func _range(b: Match.Bird) -> float:
 	return clampf(gun["reach"].max() * shell["power"] / sqrt(FOWL[b.kind]["tough"]) * 0.98, 22.0, 60.0)
-
-func in_reach(b: Match.Bird) -> bool:
-	return not b.shot and b.pos.distance_to(muzzle()) < _range(b) and elevation(b) > SAFE_PITCH
 
 # ------------------------------------------------------------- walking about
 
@@ -481,20 +484,7 @@ func _finish_day() -> void:
 # --------------------------------------------------------------- dusk and help
 
 func _countryside(dt: float) -> void:
-	_dusk -= dt
-	if _dusk > 0.0:
-		return
-	_dusk = randf_range(9.0, 26.0)
-	var late := 1.0 - time_left / drive_seconds
-	var a := randf() * TAU
-	if randf() < 0.3:
-		Sfx.at("dusk_coot", _round(a, size * 0.7, 0.3), -4.0, 14.0)
-	elif randf() < 0.25 + late * 0.55:
-		Sfx.at("dusk_owl", _round(a, size + randf_range(40, 110), 8), 0.0, 26.0, randf_range(0.97, 1.03))
-	elif randf() < 0.6:
-		Sfx.at("dusk_curlew", _round(a, size + randf_range(30, 110), 25), 0.0, 26.0, randf_range(0.97, 1.03))
-	else:
-		Sfx.at("rooks", _round(a, size + 110, 20), -4.0, 28.0)
+	_wildlife(dt, Vector3.ZERO, size * 0.6 + 8.0, size + 75.0, Vector2(6.0, 18.0))
 
 func call_bird() -> void:
 	var near: Fowl = null

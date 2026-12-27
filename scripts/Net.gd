@@ -20,7 +20,7 @@ signal neighbour_shot(at: Vector3)
 signal drive_ended(host_hits: int, host_shots: int, guest_hits: int, guest_shots: int)
 
 const PORT := 58273
-const VERSION := 2          # raise when two versions can no longer play together
+const VERSION := 3
 const GIVE_UP := 120.0
 
 var port := PORT

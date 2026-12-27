@@ -8,7 +8,7 @@ signal day_over(summary: Dictionary)
 signal rumble(strength: float, seconds: float)
 
 const DRIVES := 6
-const DRIVE_SECONDS := 300.0
+const DRIVE_SECONDS := 180.0
 const PEGS := 10
 const PEG_GAP := 25.0
 const FIELD_X := 140.0
@@ -18,12 +18,18 @@ const SHOT_SPEED := 340.0
 const SAFE_PITCH := 12.0      # below this a shot is dangerous to people
 
 const DRIVE_INFO := [
-	{"name": "Home Wood", "about": "A steady start. Mostly pheasants, straight over the line.", "birds": {"pheasant": 7, "pigeon": 2, "partridge": 1}, "ground": "grass", "high": 0.0},
-	{"name": "The Stubble", "about": "Partridges in small coveys, fast and low.", "birds": {"partridge": 8, "pheasant": 2}, "ground": "dirt", "high": 0.0},
-	{"name": "Alder Carr", "about": "Wet ground. Listen for woodcock twisting between the trees.", "birds": {"woodcock": 5, "pheasant": 4, "pigeon": 1}, "ground": "leaves", "high": 0.0},
-	{"name": "Pigeon Oaks", "about": "Wood pigeons from any side, as well as pheasants.", "birds": {"pigeon": 6, "pheasant": 4}, "ground": "grass", "high": 0.0},
-	{"name": "Long Hedge", "about": "A bit of everything.", "birds": {"pheasant": 4, "partridge": 4, "woodcock": 2, "pigeon": 2}, "ground": "grass", "high": 0.0},
-	{"name": "The Valley", "about": "High pheasants to finish. Give them plenty of lead.", "birds": {"pheasant": 9, "partridge": 1}, "ground": "grass", "high": 7.0},
+	{"name": "Home Wood", "about": "A steady start in front of the big wood. Mostly pheasants, straight over the line.", "birds": {"pheasant": 7, "pigeon": 2, "partridge": 1}, "ground": "grass", "high": 0.0,
+		"sound": ["amb_wood"], "stream": -13.0, "life": [["robin", 4], ["rooks", 3], ["gtit", 3], ["nuthatch", 2], ["woodpecker", 1]]},
+	{"name": "The Stubble", "about": "Out in the open on barley stubble. Partridges in small coveys, fast and low.", "birds": {"partridge": 8, "pheasant": 2}, "ground": "straw", "high": 0.0,
+		"sound": ["amb_field", "amb_wind"], "stream": -20.0, "life": [["rooks", 4], ["lapwing", 3], ["skylark", 3], ["pipit", 2], ["plover", 1], ["gull", 1]]},
+	{"name": "Alder Carr", "about": "Wet ground, with water dripping in the alders. Listen for woodcock twisting between the trees.", "birds": {"woodcock": 5, "pheasant": 4, "pigeon": 1}, "ground": "mud", "high": 0.0,
+		"sound": ["amb_carr"], "stream": -3.0, "life": [["wren", 4], ["goldcrest", 3], ["redwing", 3], ["snipe", 1], ["heron", 1], ["robin", 1]]},
+	{"name": "Pigeon Oaks", "about": "Wind in the dry oak leaves. Wood pigeons from any side, as well as pheasants.", "birds": {"pigeon": 6, "pheasant": 4}, "ground": "leaves", "high": 0.0,
+		"sound": ["amb_oaks"], "stream": -16.0, "life": [["jay", 4], ["woodpecker", 4], ["nuthatch", 3], ["gtit", 2], ["rooks", 1]]},
+	{"name": "Long Hedge", "about": "Along the old hedge, full of small birds. A bit of everything comes over.", "birds": {"pheasant": 4, "partridge": 4, "woodcock": 2, "pigeon": 2}, "ground": "grass", "high": 0.0,
+		"sound": ["amb_hedge"], "stream": -14.0, "life": [["sparrows", 4], ["blackbird", 3], ["fieldfare", 3], ["goldfinch", 2], ["robin", 2], ["rooks", 1]]},
+	{"name": "The Valley", "about": "Down in the valley, with sheep on the hill. High pheasants to finish. Give them plenty of lead.", "birds": {"pheasant": 9, "partridge": 1}, "ground": "grass", "high": 7.0,
+		"sound": ["amb_valley"], "stream": -6.0, "life": [["sheep", 4], ["raven", 3], ["kite", 3], ["buzzard", 2], ["rooks", 1]]},
 ]
 
 const SPECIES := {
@@ -112,7 +118,8 @@ var _at_peg := false
 var _reload_cues: Array = []
 var _action := []                  # the bolt or pump working after a shot
 var _beat := 2.0
-var _rook := 6.0
+var _life_in := 5.0
+var _click_scale := [25.0, 25.0, 90.0]      # how the clicks turn error into left and right, high and low, and speed
 var _next_bark := 1.0
 var _horns: Array[float] = []
 
@@ -190,6 +197,42 @@ func _ready() -> void:
 func _add_water() -> void:
 	for x in [-60.0, 30.0]:
 		_stream.append(Sfx.loop_at("stream", Vector3(x, 0, 28), -7.0, 7.0))
+	_scene()
+
+## The background sound of wherever you are standing.
+func _scene() -> void:
+	var here := _place()
+	Sfx.ambience(here["sound"])
+	for v in _stream:
+		if v and here.has("stream"):
+			v.gain = here["stream"]
+
+func _place() -> Dictionary:
+	return DRIVE_INFO[drive]
+
+## Birds and animals that belong to the place, now and then, from all around.
+func _wildlife(dt: float, centre: Vector3, from: float, to: float, wait: Vector2) -> void:
+	_life_in -= dt
+	if _life_in > 0.0:
+		return
+	_life_in = randf_range(wait.x, wait.y)
+	var list: Array = _place()["life"]
+	var total := 0
+	for l in list:
+		total += l[1]
+	var r := randi() % total
+	for l in list:
+		r -= l[1]
+		if r < 0:
+			var a := randf() * TAU
+			var far := randf_range(from, to)
+			var kind: String = l[0]
+			Sfx.at(LIFE.get(kind, "life_" + kind), centre + Vector3(sin(a) * far, HEIGHTS.get(kind, 5.0), cos(a) * far), -4.0, 24.0, randf_range(0.97, 1.03))
+			return
+
+## Sounds already in the game under another name, and how high up each one is.
+const LIFE := {"rooks": "rooks", "owl": "dusk_owl", "coot": "dusk_coot", "curlew": "dusk_curlew", "pigeon": "call_pigeon"}
+const HEIGHTS := {"rooks": 14.0, "skylark": 40.0, "buzzard": 60.0, "kite": 45.0, "raven": 50.0, "gull": 30.0, "sheep": 1.0, "fox": 0.5, "coot": 0.3, "fish": 0.0, "waterrail": 0.3, "grebe": 0.3, "quail": 0.3, "curlew": 25.0}
 
 func _exit_tree() -> void:
 	Sfx.stop_world()
@@ -361,6 +404,7 @@ func _aim(dt: float) -> void:
 	_yaw_v = _swing(_yaw_v, aim_in.x * top, dt)
 	_pitch_v = _swing(_pitch_v, aim_in.y * top * 0.7, dt)
 	yaw = wrapf(yaw + _yaw_v * dt, -180.0, 180.0)
+	b = guide_target()
 	if level["auto_pitch"] and b and phase == "drive":
 		var d := lead_point(b) - muzzle()
 		pitch = move_toward(pitch, rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), 80.0 * dt)
@@ -383,11 +427,33 @@ func _swing(v: float, want: float, dt: float) -> float:
 	return move_toward(v, want, gun["accel"] * dt)
 
 func in_reach(b: Bird) -> bool:
-	return not b.shot and b.pos.distance_to(muzzle()) < 50.0 and elevation(b) > SAFE_PITCH
+	return not b.shot and b.pos.distance_to(muzzle()) < _range(b) and elevation(b) > SAFE_PITCH
+
+func _range(_b: Bird) -> float:
+	return 50.0
+
+## Still too far to shoot, but close enough for the player's click distance setting.
+func _coming(b: Bird) -> bool:
+	return not b.shot and b.pos.distance_to(muzzle()) < _range(b) + Config.click_range * 15.0 and elevation(b) > 2.5
 
 func elevation(b: Bird) -> float:
 	var d := b.pos - muzzle()
 	return rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length()))
+
+## The bird the clicks lead you to: one you can shoot, or else one on its way.
+func guide_target() -> Bird:
+	var best := best_target()
+	if best or Config.click_range == 0:
+		return best
+	var score := INF
+	for b in birds:
+		if _coming(b):
+			# Prefer the one the gun is nearly on, then the nearer one.
+			var s := error_to(b) + b.pos.distance_to(muzzle()) * 0.4
+			if s < score:
+				score = s
+				best = b
+	return best
 
 func best_target(within := 180.0) -> Bird:
 	var best: Bird = null
@@ -408,21 +474,23 @@ func _aim_guide(dt: float) -> void:
 	_guide -= dt
 	if _guide > 0.0:
 		return
-	var b := best_target()
+	var b := guide_target()
 	if b == null:
 		_guide = 0.1
 		return
 	var e := error_to(b)
 	var tol: float = level["tol"]
+	var ready := in_reach(b)
 	if e < tol * 0.75:
-		Sfx.flat("guide_on", -7.0)
+		# The double click means shoot. A quick dull click means on it, but wait.
+		Sfx.click("guide_on" if ready else "guide_far", -7.0 if ready else -9.0)
 		_guide = 0.16
 		return
 	var d := lead_point(b) - muzzle()
 	var up := rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())) - pitch
 	var turn := wrapf(rad_to_deg(atan2(d.x, -d.z)) - yaw, -180.0, 180.0)
-	Sfx.flat("guide", -13.0, clampf(turn / 25.0, -1.0, 1.0), pow(2.0, clampf(up / 25.0, -1.0, 1.0)))
-	_guide = clampf(e / 90.0, 0.13, 0.55)
+	Sfx.click("guide" if ready else "guide_far", -13.0 if ready else -12.0, clampf(turn / _click_scale[0], -1.0, 1.0), pow(2.0, clampf(up / _click_scale[1], -1.0, 1.0)))
+	_guide = clampf(e / _click_scale[2], 0.13, 0.55)
 
 # ---------------------------------------------------------------- shooting
 
@@ -475,6 +543,9 @@ func fire(trigger := 0) -> void:
 		Speech.queue("Careful! That was a low shot. Keep your barrels up in the sky.")
 		return
 	if target == null:
+		var early := guide_target()
+		if early and rad_to_deg(aimed.angle_to(lead_point(early) - muzzle())) < level["tol"] * 1.5:
+			Speech.queue("Too far. Wait for the double click.")
 		return
 	var to := lead_point(target) - muzzle()
 	var err := rad_to_deg(aimed.angle_to(to))
@@ -617,16 +688,16 @@ func _start_drive() -> void:
 	drive_hits = 0
 	chamber = _full()
 	reload_left = 0.0
-	_spawn = randf_range(6.0, 35.0)
-	_spawn_other = randf_range(10.0, 40.0)
+	_spawn = randf_range(5.0, 22.0)
+	_spawn_other = randf_range(8.0, 28.0)
 	_said.clear()
 	Sfx.at("horn", Vector3(pos.x * 0.5, 2, -60), 0.0, 45.0)
 	Speech.now("Drive %d, %s. The beaters are coming through. The wood is in front of you." % [drive + 1, DRIVE_INFO[drive]["name"]])
 
 func _run_drive(dt: float) -> void:
 	time_left -= dt
-	for mark in [[60.0, "One minute left."], [180.0, "Three minutes left."]]:
-		if time_left < mark[0] and not _said.has(mark[1]):
+	for mark in [[60.0, "One minute left."], [120.0, "Two minutes left."]]:
+		if time_left < mark[0] and drive_seconds > mark[0] and not _said.has(mark[1]):
 			_said[mark[1]] = _clock
 			Speech.queue(mark[1])
 	if not in_charge():
@@ -647,17 +718,17 @@ func _run_drive(dt: float) -> void:
 		_spawn = _quiet_spell() + _flush(true)
 	if _spawn_other <= 0.0:
 		_flush(false)
-		_spawn_other = randf_range(12.0, 50.0)
+		_spawn_other = randf_range(10.0, 38.0)
 
 ## How long until something else breaks cover. Often a short wait, sometimes
-## most of a minute with nothing at all.
+## more than half a minute with nothing at all.
 func _quiet_spell() -> float:
 	var r := randf()
 	if r < 0.22:
-		return randf_range(3.0, 9.0)
+		return randf_range(2.0, 7.0)
 	if r < 0.68:
-		return randf_range(12.0, 27.0)
-	return randf_range(28.0, 50.0)
+		return randf_range(9.0, 20.0)
+	return randf_range(21.0, 38.0)
 
 ## Birds break from the wood: usually one, sometimes a few, now and then a whole
 ## flush pouring out over several seconds. Returns how long it takes.
@@ -864,6 +935,7 @@ func _end_drive() -> void:
 		text += " That was the last drive. Press Enter to finish the day."
 	else:
 		drive += 1
+		_scene()
 		peg = next_peg(peg)
 		phase = "walk"
 		_at_peg = false
@@ -967,10 +1039,7 @@ func _countryside(dt: float) -> void:
 		if _horns[i] <= 0.0:
 			_horns.remove_at(i)
 			Sfx.at("horn", Vector3(pos.x * 0.5, 2, -50), 0.0, 45.0)
-	_rook -= dt
-	if _rook <= 0.0:
-		_rook = randf_range(14.0, 34.0)
-		Sfx.at("rooks", Vector3(randf_range(-110, 110), 14, randf_range(-90, 60)), -2.0, 28.0)
+	_wildlife(dt, Vector3(pos.x, 0, -10), 30.0, 100.0, Vector2(5.0, 16.0))
 	if phase == "drive":
 		_beat -= dt
 		if _beat <= 0.0:
@@ -1007,7 +1076,7 @@ func where_is_peg() -> void:
 
 func where_am_i() -> void:
 	var facing := "the wood" if absf(yaw) < 45 else ("the stream" if absf(yaw) > 135 else ("the right end of the line" if yaw > 0 else "the left end of the line"))
-	var on: String = {"grass": "grass", "dirt": "stubble", "leaves": "dead leaves", "gravel": "the track", "water": "the stream"}[surface_at(pos)]
+	var on: String = {"grass": "grass", "dirt": "earth", "straw": "stubble", "mud": "wet ground", "leaves": "dead leaves", "gravel": "the track", "water": "the stream"}[surface_at(pos)]
 	Speech.now("On %s, facing %s. Gun raised %d degrees. Your peg is %s." % [on, facing, roundi(pitch), _direction(peg_pos(peg)) if pos.distance_to(peg_pos(peg)) > 3.0 else "here"])
 
 func call_bird() -> void:
