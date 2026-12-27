@@ -5,7 +5,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	Config.difficulty = int(a[0]); Config.rifle = int(a[1]); Config.rifle_load = a[2]; seed(int(a[4]))
 	var still := a.size() > 5
-	var g := Rabbits.new(); g.set_up(int(a[3]), 0); add_child(g); g.set_process(false)
+	var g := Rabbits.new(); g.set_up(int(a[3]), 10); add_child(g); g.set_process(false)
 	var out := []; g.day_over.connect(func(s): out.append(s)); g.begin()
 	var dt := 1.0 / 60; var t := 0.0; var n := 0; var seen := []; var states := {}; var outside := 0; var fast := 0.0; var high := 0.0; var jump := 0.0
 	var loops := 0; var last := {}; var dry := 0.0; var longest := 0.0; var bolts := 0; var was := {}; var creep := -99.0; var under := 0.0

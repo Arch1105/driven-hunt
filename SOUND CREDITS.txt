@@ -93,3 +93,8 @@ Wildlife, from inaturalist.org, free of copyright (CC0):
 Rifles, rifle handling, sheep, splashes and falling earth - The Red Library, SSE Library and Gold Tape archives, archive.org, CC0
 Rabbit footfalls are built from recordings of grass, soft thumps (Kenney, kenney.nl, CC0) and The Red Library.
 Some rifle sounds stand in for the exact model named in the game.
+
+MORE SHOTGUNS AND RIFLES
+Each has its own recording of a real gun or an archive gun effect, standing in for the exact model named in the game.
+From the SSE Library, Red Library and Gold Tape archives, archive.org, CC0. Some were filtered to sound like a rifle with a sound moderator.
+Pump action shotgun shots - Carmelomike (freesound 255215), Creative Commons Attribution

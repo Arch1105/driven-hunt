@@ -14,7 +14,8 @@ const PLACES := [
 	{"name": "Sand dunes", "about": "Dunes by the sea. Soft sand is quiet to stalk on, and there are more rabbits here than anywhere.", "ground": "sand", "rabbits": 28, "warrens": 6,
 		"sound": ["amb_dunes"], "life": [["gull", 5], ["oystercatcher", 4], ["redshank", 2], ["skylark", 3], ["pipit", 1]]},
 ]
-const TIMES := [["10 minutes", 600.0], ["20 minutes", 1200.0], ["No time limit. Stay as long as you like", 0.0]]
+## What to say, and how many minutes. 0 is no limit.
+const TIMES := [["10 minutes", 10], ["20 minutes", 20], ["No time limit. Stay as long as you like", 0]]
 const EDGE := 135.0
 const GRAVITY := 9.8
 
@@ -42,9 +43,9 @@ class Rabbit extends Match.Bird:
 	var rest := 0.0
 	var after = null           # the rabbit it is chasing
 	var eat = null
+	var told := "feed"         # the state the other player was last told about
 
 var place := 0
-var minutes := 0
 var warrens: Array[Dictionary] = []
 var below: Array[Dictionary] = []       # rabbits underground, and when they come up
 var stance := STAND
@@ -60,8 +61,11 @@ var _puff := 0.0                        # out of breath from running
 var _tune: Dictionary
 var _sort_in := 0.0
 var _noise := 0.0
-var _endless := false
+var _people: Array[Dictionary] = []     # everybody the rabbits may notice
+var _claims := {}                       # how each shot rabbit was hit, until the host agrees
+var _creep_wait := 0.0
 var _mag_cues: Array = []
+var _how_many := 0
 
 func _init() -> void:
 	super()
@@ -69,17 +73,20 @@ func _init() -> void:
 	load_id = Config.rifle_load
 	shell = Rifles.LOADS[load_id]
 	chamber = _full()
-	_tune = AIMING[Config.difficulty]
+	use_level(Config.difficulty)
+	_click_scale = [14.0, 7.0, 45.0]
+
+func use_level(n: int) -> void:
+	super(n)
+	if not gun.has("bore") or not shell.has("reach"):
+		return          # the rifle has not been picked up yet
+	_tune = AIMING[n]
 	level = level.duplicate()
 	level["tol"] = _tune["tol"] * gun["tol"] * shell.get("tol", 1.0)
-	_click_scale = [14.0, 7.0, 45.0]
 
 func set_up(where: int, how_long: int) -> void:
 	place = clampi(where, 0, PLACES.size() - 1)
-	minutes = clampi(how_long, 0, TIMES.size() - 1)
-	_endless = TIMES[minutes][1] == 0.0
-	drive_seconds = INF if _endless else TIMES[minutes][1]
-	time_left = drive_seconds
+	set_minutes(how_long)
 
 func _place() -> Dictionary:
 	return PLACES[place]
@@ -88,11 +95,32 @@ func _add_water() -> void:
 	_scene()
 
 func begin(_start := 0) -> void:
-	phase = "drive"
-	pos = Vector3(0, 0, 60)
+	pos = Vector3(2.0 * _side() if online else 0.0, 0, 60)
+	friend_pos = Vector3(-pos.x, 0, 60)
 	dog_pos = pos + Vector3(1, 0, 0.6)
 	yaw = 0.0
 	pitch = -1.5
+	if in_charge():
+		_lay_out()
+	if not online:
+		_start_drive()
+		return
+	Speech.now("%s. Waiting for %s to get there." % [_place()["name"], Net.friend])
+	if not Net.host:
+		Net.send("ready_up")
+
+## The guest has arrived, so tell them where everything is and start.
+func _on_friend_ready() -> void:
+	if phase != "walk" or not Net.host:
+		return
+	var at := PackedVector3Array()
+	for w in warrens:
+		at.append(w["pos"])
+	Net.send("tell", ["land", [wind, at]])
+	Net.send("start_drive")
+	_start_drive()
+
+func _lay_out() -> void:
 	wind = randf() * TAU
 	var luck := randf_range(0.65, 1.35)
 	var n: int = _place()["warrens"]
@@ -103,15 +131,24 @@ func begin(_start := 0) -> void:
 		if p.distance_to(pos) < 48.0 or warrens.any(func(w): return w["pos"].distance_to(p) < 46.0):
 			continue
 		warrens.append({"pos": p, "number": warrens.size() + 1})
-	for i in roundi(_place()["rabbits"] * luck):
-		var home: Dictionary = warrens[i % warrens.size()] if i < warrens.size() else warrens.pick_random()
-		if randf() < 0.7:
-			_come_up(home, true)
-		else:
-			below.append({"in": randf_range(5.0, 90.0), "home": home})
-	var left := "Stay as long as you like, and press Escape to pack up." if _endless else "You have %s before dark." % TIMES[minutes][0]
-	Speech.now("%s. %s You have the %s, with %s, loaded. The wind is blowing %s. %s Walk quietly, or press N to creep to the nearest warren. Z lies down." % [
+	_how_many = roundi(_place()["rabbits"] * luck)
+
+func _start_drive() -> void:
+	phase = "drive"
+	run_time = 0.0
+	time_left = drive_seconds
+	if in_charge():
+		for i in _how_many:
+			var home: Dictionary = warrens[i % warrens.size()] if i < warrens.size() else warrens.pick_random()
+			if randf() < 0.7:
+				_come_up(home, true)
+			else:
+				below.append({"in": randf_range(5.0, 90.0), "home": home})
+	var left := "Stay as long as you like, and press Escape to pack up." if endless() else "You have %d minutes before dark." % roundi(drive_seconds / 60.0)
+	var hello := "You and %s are after the same rabbits. Most rabbits wins. " % Net.friend if online else ""
+	Speech.now(hello + "%s. %s You have the %s, with %s, loaded. The wind is blowing %s. %s Walk quietly, or press N to creep to the nearest warren. Z lies down." % [
 		_place()["name"], _place()["about"], gun["name"], shell["name"], _wind_side(), left])
+	_say_friend_gun()
 
 func gun_text() -> String:
 	return "%s, %s" % [gun["name"], shell["name"]]
@@ -201,6 +238,9 @@ func go_to_peg() -> void:
 			return
 		if best_near(w) > 0 and (best.is_empty() or pos.distance_to(w["pos"]) < pos.distance_to(best["pos"])):
 			best = w
+	if _creep_wait > 0.0 and not best.is_empty():
+		Speech.now("You have only just moved. Wait %d seconds." % ceili(_creep_wait))
+		return
 	if best.is_empty():
 		Speech.now("No rabbits are out at the moment. Stay still and give them time.")
 		return
@@ -212,18 +252,28 @@ func go_to_peg() -> void:
 		to = best["pos"] + down.rotated(Vector3.UP, turn) * far
 		if absf(to.x) < EDGE and absf(to.z) < EDGE and not warrens.any(func(w): return w["pos"].distance_to(to) < 20.0):
 			break
+	if online:
+		to += down.cross(Vector3.UP) * 3.0 * _side()      # not on top of your friend
+		_creep_wait = 20.0
 	pos = Vector3(clampf(to.x, -EDGE + 1, EDGE - 1), 0, clampf(to.z, -EDGE + 1, EDGE - 1))
 	dog_pos = pos + Vector3(1, 0, 0.6)
 	var d: Vector3 = best["pos"] - pos
 	yaw = rad_to_deg(atan2(d.x, -d.z))
 	pitch = -1.5
 	stance = KNEEL
-	if not _endless:
+	if not endless() and not online:
 		time_left = maxf(time_left - 15.0, 1.0)
+	_calm()
+	if online and not Net.host:
+		Net.send("ask", ["creep", [pos]])
+	Sfx.flat("stance", -8.0)
+	var side := _wind_side()
+	Speech.now("You creep round to warren %d, %s. It is %d metres ahead. You are kneeling." % [best["number"], "with the wind in your face" if side == "into your face" else "with the wind blowing " + side, roundi(far)])
+
+## Creeping round quietly is not noticed.
+func _calm() -> void:
 	for b in birds:
 		b.fear = 0.0
-	Sfx.flat("stance", -8.0)
-	Speech.now("You creep round to warren %d, with the wind in your face. It is %d metres ahead. You are kneeling." % [best["number"], roundi(far)])
 
 func best_near(w: Dictionary) -> int:
 	return birds.filter(func(b): return b.home == w and b.state != "bolt").size()
@@ -311,14 +361,17 @@ func _turn(v: float, want: float, dt: float) -> float:
 # ---------------------------------------------------------------- shooting
 
 func one_at_a_time() -> bool:
-	return gun["type"] == "lever"
+	return gun["type"] in ["lever", "pump"]
 
 func fire(trigger := 0) -> void:
 	if trigger == 1:
 		hold_breath()
 		return
 	if phase != "drive":
-		Speech.now("You have finished shooting.")
+		Speech.now("You have finished shooting." if phase == "final" else "Not started yet.")
+		return
+	if _friend_in_the_way():
+		_once("friend", 1.5, "Do not shoot! %s is in front of your rifle." % Net.friend)
 		return
 	if _fire_wait > 0.0:
 		return
@@ -335,8 +388,10 @@ func fire(trigger := 0) -> void:
 	_action = [0.06 if gun["type"] == "semi" else 0.3, gun["action"]]
 	shots += 1
 	drive_shots += 1
-	var loud := shell["noise"] * (1.35 if gun.get("loud", false) else 1.0) as float
-	Sfx.flat(shell["sound"], 0.0 if loud > 30.0 else -5.0, 0.0, randf_range(0.98, 1.02))
+	var loud := Rifles.noise(Config.rifle, load_id)
+	Sfx.flat(Rifles.sound(Config.rifle, load_id), 0.0 if loud > 30.0 else -5.0, 0.0, randf_range(0.98, 1.02))
+	if online:
+		Net.send("shot", [Config.rifle, load_id])
 	rumble.emit(clampf(gun["kick"] + 0.2, 0.2, 1.0), 0.12)
 	var aimed := gun_dir()
 	if rad_to_deg(asin(aimed.y)) > 3.0:
@@ -353,7 +408,23 @@ func fire(trigger := 0) -> void:
 		bullets.append({"in": 60.0 / shell["speed"], "from": muzzle(), "dir": aimed, "far": 60.0, "b": null, "flying": false})
 	pitch += gun["kick"]
 	_recoil += gun["kick"]
-	_shot_heard(loud)
+	_shot_heard(loud, pos)
+
+func _friend_in_the_way() -> bool:
+	if not online:
+		return false
+	var d := friend_pos - pos
+	d.y = 0.0
+	return d.length() > 1.0 and d.length() < 200.0 and absf(wrapf(rad_to_deg(atan2(d.x, -d.z)) - yaw, -180.0, 180.0)) < 7.0
+
+## Your friend's own rifle, heard from wherever they are.
+func _friend_bang(which: int, with_load: String) -> void:
+	which = clampi(which, 0, Rifles.LIST.size() - 1)
+	if not Rifles.LOADS.has(with_load):
+		return
+	var loud := Rifles.noise(which, with_load)
+	Sfx.at(Rifles.sound(which, with_load), friend_pos + Vector3(0, EYE[friend_posture], 0), 0.0, 16.0 if loud > 30.0 else 5.0, randf_range(0.98, 1.02), true)
+	_shot_heard(loud, friend_pos)
 
 ## The bullet takes time to get there, and the rabbit may have moved by then.
 func _strike(s: Dictionary) -> void:
@@ -368,7 +439,13 @@ func _strike(s: Dictionary) -> void:
 	var chance := 1.0 - smoothstep(tol * 0.8, tol * 1.3, err)
 	chance *= 1.0 - 0.7 * smoothstep(reach * 0.75, reach * 1.1, to.length())
 	if randf() < chance:
-		_bag(b, roundi(to.length()), s["flying"])
+		_claims[b.id] = [roundi(to.length()), s["flying"]]
+		if not online:
+			_kill(b)
+		elif Net.host:
+			_settle(b.id, 1)
+		else:
+			Net.send("claim", [b.id])
 		return
 	_dust(s)
 	var near: float = clampf(1.0 - err / 8.0, 0.0, 1.0)
@@ -394,27 +471,45 @@ func _dust(s: Dictionary) -> void:
 	p.y = 0.0
 	Sfx.at("bullet_ground", p, 0.0, 14.0, randf_range(0.92, 1.08), true)
 
-func _bag(b: Rabbit, far: int, flying: bool) -> void:
-	hits += 1
-	drive_hits += 1
-	by_kind["rabbit"] = by_kind.get("rabbit", 0) + 1
-	furthest = maxi(furthest, far)
+func _kill(b: Bird) -> void:
+	var how: Array = _claims.get(b.id, [roundi(b.pos.distance_to(pos)), false])
+	_bag(b as Rabbit, how[0], how[1])
+
+## Your friend's rabbit. They fetch it themselves.
+func _drop(b: Bird, _mine: bool) -> void:
+	_falls(b as Rabbit)
+
+func _falls(b: Rabbit) -> void:
 	b.shot = true
 	Sfx.at("hit", b.pos, 3.0, 16.0, 1.0, true)
 	Sfx.at("rabbit_land", Vector3(b.pos.x, 0, b.pos.z), 0.0, 12.0, 0.85, true)
 	_quiet(b)
 	birds.erase(b)
+	if in_charge():
+		below.append({"in": randf_range(45.0, 130.0), "home": b.home})       # another comes out in time
+
+func _bag(b: Rabbit, far: int, flying: bool) -> void:
+	hits += 1
+	drive_hits += 1
+	by_kind["rabbit"] = by_kind.get("rabbit", 0) + 1
+	furthest = maxi(furthest, far)
+	_falls(b)
 	downs.append({"pos": Vector3(b.pos.x, 0, b.pos.z), "vel": Vector3.ZERO, "label": "rabbit", "mine": true})
 	var how := " In mid air!" if flying and b.pos.y > 0.35 else (" On the run!" if flying else "")
 	if how != "":
 		hopping += 1
 	Speech.queue("Rabbit down, %d metres.%s" % [far, how])
-	below.append({"in": randf_range(45.0, 130.0), "home": b.home})       # another comes out in time
 
 ## Quiet rifles only upset the rabbits nearby. A loud one clears the field.
-func _shot_heard(loud: float) -> void:
+func _shot_heard(loud: float, at: Vector3) -> void:
+	if not in_charge():
+		return
+	# Anything underground close enough to hear it stays there a while longer.
+	for u in below:
+		if u["home"]["pos"].distance_to(at) < loud:
+			u["in"] = maxf(u["in"], minf(loud * 0.15, 24.0) * randf_range(0.8, 1.3))
 	for b in birds:
-		var far := b.pos.distance_to(pos)
+		var far := b.pos.distance_to(at)
 		var r := b as Rabbit
 		var shock := clampf(1.4 - far / loud, 0.0, 1.3)
 		if randf() < shock * 0.75:
@@ -465,20 +560,22 @@ func _reload(dt: float) -> void:
 # ---------------------------------------------------------------- the rabbits
 
 func _run_drive(dt: float) -> void:
-	if not _endless:
+	run_time += dt
+	_creep_wait -= dt
+	if not endless():
 		time_left -= dt
 		for mark in [[60.0, "One minute of light left."], [300.0, "Five minutes of light left."]]:
-			if time_left < mark[0] and not _said.has(mark[1]):
+			if time_left < mark[0] and drive_seconds > mark[0] and not _said.has(mark[1]):
 				_said[mark[1]] = _clock
 				Speech.queue(mark[1])
-		if time_left <= 0.0:
+		if time_left <= 0.0 and in_charge():
 			_end_drive()
 			return
 	for u in below.duplicate():
 		u["in"] -= dt
 		if u["in"] <= 0.0:
 			# They will not come up right beside somebody.
-			if pos.distance_to(u["home"]["pos"]) < 9.0:
+			if pos.distance_to(u["home"]["pos"]) < 9.0 or (online and friend_pos.distance_to(u["home"]["pos"]) < 9.0):
 				u["in"] = 10.0
 				continue
 			below.erase(u)
@@ -494,16 +591,24 @@ func _run_drive(dt: float) -> void:
 		_nearest_eating()
 
 func _come_up(home: Dictionary, already: bool) -> void:
+	var face := randf() * TAU
+	var at: Vector3 = home["pos"] + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
+	if already:
+		at = home["pos"] + Vector3(sin(face), 0, cos(face)) * randf_range(3.0, 20.0)
+	if online:
+		Net.send("tell", ["up", [_next_id, home["number"], at, face, already]])
+	_add_rabbit(_next_id, home, at, face, already)
+	_next_id += 1
+
+func _add_rabbit(id: int, home: Dictionary, at: Vector3, face: float, already: bool) -> void:
 	var r := Rabbit.new()
 	r.kind = "rabbit"
 	r.label = "rabbit"
 	r.home = home
-	r.id = _next_id
-	_next_id += 1
-	r.face = randf() * TAU
-	r.ground = home["pos"] + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
+	r.id = id
+	r.face = face
+	r.ground = at
 	if already:
-		r.ground = home["pos"] + Vector3(sin(r.face), 0, cos(r.face)) * randf_range(3.0, 20.0)
 		r.wait = randf_range(1.0, 10.0)
 	else:
 		Sfx.at("rabbit_burrow", r.ground, -8.0, 9.0)
@@ -533,11 +638,19 @@ func _bolt(r: Rabbit) -> void:
 	r.rest = randf_range(0.0, 0.25)
 
 func _fly(dt: float) -> void:
+	_people = [{"pos": pos, "low": stance, "noise": _noise}]
+	if online:
+		_people.append({"pos": friend_pos, "low": friend_posture, "noise": friend_noise})
+	var telling := online and Net.host
 	for b in birds.duplicate():
 		var r := b as Rabbit
-		_think(r, dt)
+		if in_charge():
+			_think(r, dt)
 		if birds.has(r):
 			_move(r, dt)
+			if telling and r.state != r.told and birds.has(r):
+				r.told = r.state
+				Net.send("tell", ["state", [r.id, r.state]])
 			if r.eat:
 				r.eat.pos = r.pos
 			if not _known.has(r.id) and r.pos.distance_to(pos) < 70.0:
@@ -546,14 +659,15 @@ func _fly(dt: float) -> void:
 
 ## How worried a rabbit is by what it can hear, see and smell.
 func _worry(r: Rabbit, dt: float) -> void:
-	var d := r.pos - pos
-	d.y = 0.0
-	var far := maxf(d.length(), 1.0)
-	var moving := move_in.length() > 0.15
-	var danger: float = 18.0 * _noise + 15.0 * QUIET[stance] * (1.0 if moving else 0.22)
-	if far < 45.0 and d.normalized().dot(Vector3(sin(wind), 0, -cos(wind))) > 0.75:
-		danger += 13.0           # your scent is blowing straight to it
-	danger *= _tune["wary"] / far
+	var danger := 0.0
+	for who in _people:
+		var d: Vector3 = r.pos - who["pos"]
+		d.y = 0.0
+		var far := maxf(d.length(), 1.0)
+		var this: float = 18.0 * who["noise"] + 15.0 * QUIET[who["low"]] * (1.0 if who["noise"] > 0.0 else 0.22)
+		if far < 45.0 and d.normalized().dot(Vector3(sin(wind), 0, -cos(wind))) > 0.75:
+			this += 13.0           # your scent is blowing straight to it
+		danger = maxf(danger, this * _tune["wary"] / far)
 	if dog_state != "heel" and dog_pos.distance_to(r.pos) < 22.0:
 		danger += 1.6
 	if danger > 0.55:
@@ -569,6 +683,8 @@ func _think(r: Rabbit, dt: float) -> void:
 		# One thump of a back foot, and everybody nearby knows about it.
 		if randf() < 0.6:
 			Sfx.at("rabbit_thump", r.ground, 2.0, 20.0, randf_range(0.93, 1.05))
+			if online:
+				Net.send("tell", ["thump", [r.ground]])
 		for o in birds:
 			if o != r and o.pos.distance_to(r.pos) < 26.0:
 				(o as Rabbit).fear += randf_range(0.25, 0.75)
@@ -590,8 +706,8 @@ func _think(r: Rabbit, dt: float) -> void:
 	elif x < 0.07 and _start_chase(r):
 		pass
 	elif x < 0.17:
-		_jump(r, randf_range(0.6, 1.0), randf_range(0.0, 1.4))      # a leap for the fun of it
 		r.face += randf_range(-1.5, 1.5)
+		_jump(r, randf_range(0.6, 1.0), randf_range(0.0, 1.4))      # a leap for the fun of it
 	elif x < 0.36:
 		_sit(r, randf_range(2.0, 5.5))
 	else:
@@ -631,9 +747,17 @@ func _start_chase(r: Rabbit) -> bool:
 
 ## Leave the ground. The time in the air comes from how high it goes.
 func _jump(r: Rabbit, high: float, along: float) -> void:
+	var secs := 2.0 * sqrt(2.0 * high / GRAVITY)
+	if online:
+		r.told = r.state
+		Net.send("tell", ["hop", [r.id, r.ground, r.face, secs, along / secs, r.state]])
+	_leave_ground(r, secs, along / secs)
+
+func _leave_ground(r: Rabbit, secs: float, fwd: float) -> void:
 	r.air = 0.0
-	r.air_time = 2.0 * sqrt(2.0 * high / GRAVITY)
-	r.fwd = along / r.air_time
+	r.air_time = secs
+	r.fwd = fwd
+	var high := GRAVITY * secs * secs / 8.0
 	if high > 0.4:
 		_quiet(r)
 		Sfx.at("rabbit_leap", r.pos, 4.0, 14.0, randf_range(0.95, 1.1))
@@ -650,6 +774,8 @@ func _move(r: Rabbit, dt: float) -> void:
 		_touch_down(r)
 	r.pos = r.ground + Vector3(0, 0.28 if r.state == "sit" else 0.12, 0)
 	r.vel = Vector3.ZERO
+	if not in_charge():
+		return          # the other computer decides what it does next
 	r.rest -= dt
 	if r.rest > 0.0:
 		return
@@ -700,7 +826,67 @@ func _go_under(r: Rabbit) -> void:
 	Sfx.at("rabbit_burrow", r.ground, -2.0, 11.0, randf_range(0.95, 1.05))
 	_quiet(r)
 	birds.erase(r)
-	below.append({"in": randf_range(30.0, 80.0), "home": r.home})
+	if online and Net.host:
+		Net.send("tell", ["under", [r.id]])
+	if in_charge():
+		below.append({"in": randf_range(30.0, 80.0), "home": r.home})
+
+## News of the rabbits from the player who created the game.
+func _on_told(what: String, args: Array) -> void:
+	if what == "land" and phase == "walk":
+		wind = args[0]
+		warrens.clear()
+		for p in args[1]:
+			warrens.append({"pos": p, "number": warrens.size() + 1})
+		return
+	if phase != "drive":
+		return
+	match what:
+		"up":
+			if args[1] >= 1 and args[1] <= warrens.size():
+				_add_rabbit(args[0], warrens[args[1] - 1], args[2], args[3], args[4])
+		"thump": Sfx.at("rabbit_thump", args[0], 2.0, 20.0, randf_range(0.93, 1.05))
+		"packed_up": _packer = Net.friend
+		_:
+			var r := _bird(args[0]) as Rabbit
+			if r == null:
+				return
+			match what:
+				"state":
+					r.state = args[1]
+				"under": _go_under(r)
+				"hop":
+					if r.air_time > 0.0:
+						_touch_down(r)
+					r.ground = args[1]
+					r.face = args[2]
+					r.state = args[5]
+					_leave_ground(r, args[3], args[4])
+
+func _on_asked(what: String, args: Array) -> void:
+	if what == "creep" and Net.host:
+		friend_pos = args[0]
+		_calm()
+	else:
+		super(what, args)
+
+func _retime(_b: Bird, _drift: float) -> void:
+	pass
+
+func _posture() -> int:
+	return stance
+
+func _my_noise() -> float:
+	return _noise
+
+func _take_over() -> void:
+	if warrens.is_empty():
+		_lay_out()
+	if phase == "walk":
+		_start_drive()
+		return
+	for i in maxi(0, roundi(_place()["rabbits"]) - birds.size() - below.size()):
+		below.append({"in": randf_range(5.0, 60.0), "home": warrens.pick_random()})
 
 ## Only the nearest few are heard eating, so a big warren does not use every voice.
 func _nearest_eating() -> void:
@@ -717,13 +903,17 @@ func _nearest_eating() -> void:
 # ---------------------------------------------------------------- finishing
 
 func _end_drive() -> void:
+	if online and in_charge():
+		Net.send("end_drive", [drive_hits, drive_shots, friend_drive_hits, friend_drive_shots])
 	for b in birds:
 		_quiet(b as Rabbit)
 	birds.clear()
 	bullets.clear()
 	reload_left = 0.0
 	phase = "final"
-	var text := ("It is too dark to shoot." if time_left <= 0.0 else "You unload and pack up.") + " You shot %s with %s." % [_count(hits, "rabbit"), _count(shots, "shot")]
+	var text := ("It is too dark to shoot." if time_left < 1.0 else ("%s has packed up, so it is over." % _packer if _packer != "" else "You unload and pack up.")) + " You shot %s with %s." % [_count(hits, "rabbit"), _count(shots, "shot")]
+	if online:
+		text += " %s shot %s with %s. %s" % [Net.friend, _count(friend_hits, "rabbit"), _count(friend_shots, "shot"), _standing()]
 	var lying := downs.size() + (1 if dog_state == "out" and not dog_bird.is_empty() else 0)
 	if lying > 0:
 		text += " %s still to pick up. Press Q to send your dog." % _count(lying, "rabbit")
@@ -737,8 +927,7 @@ func pack_up() -> void:
 
 func _finish_day() -> void:
 	phase = "over"
-	day_over.emit({"mode": "rabbits", "hits": hits, "shots": shots, "picked": picked, "low": low_shots, "kinds": {}, "history": [], "online": false,
-		"seen": seen, "furthest": furthest, "moving": hopping, "site": _place()["name"]})
+	day_over.emit(_summary({"mode": "rabbits", "seen": seen, "furthest": furthest, "moving": hopping, "site": _place()["name"]}))
 
 # ---------------------------------------------------------------- help
 
@@ -759,9 +948,10 @@ func where_is_peg() -> void:
 	Speech.now(text)
 
 func where_am_i() -> void:
-	Speech.now("%s, %s, on %s. Rifle %s. The wind is blowing %s." % [_place()["name"], ["standing", "kneeling", "lying down"][stance],
+	Speech.now("%s, %s, on %s. Rifle %s. The wind is blowing %s.%s" % [_place()["name"], ["standing", "kneeling", "lying down"][stance],
 		{"grass": "grass", "straw": "dry barley", "leaves": "dead leaves", "sand": "sand"}[surface_at(pos)],
-		"level" if absf(pitch) < 1.0 else "%d degrees %s" % [roundi(absf(pitch)), "up" if pitch > 0.0 else "down"], _wind_side()])
+		"level" if absf(pitch) < 1.0 else "%d degrees %s" % [roundi(absf(pitch)), "up" if pitch > 0.0 else "down"], _wind_side(),
+		" %s is %s, %s." % [Net.friend, _direction(friend_pos), ["standing", "kneeling", "lying down"][friend_posture]] if online else ""])
 
 func call_bird() -> void:
 	var near: Rabbit = null
@@ -778,8 +968,10 @@ func call_bird() -> void:
 
 func status() -> void:
 	var score := "%s, %s. %s loaded. %d down to pick up." % [_count(hits, "rabbit"), _count(shots, "shot"), _count(loaded(), "round"), downs.size()]
-	if phase == "drive" and not _endless:
-		score = "%d minutes %d seconds of light left. " % [int(time_left) / 60, int(time_left) % 60] + score
+	if phase == "drive":
+		score = _clock_text("of light left") + score
+	if online:
+		score += " " + _standing()
 	Speech.now(score)
 
 func send_dog() -> void:

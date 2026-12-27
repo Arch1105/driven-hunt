@@ -9,7 +9,7 @@ const HELP := [
 	"In Settings you can make the aim clicks louder, and choose how far away they start. If they start before a bird is in range, those early clicks are dull. When they turn sharp, it is close enough to shoot.",
 	"Space shoots. R reloads. B changes which barrel fires first on the over and under. On the side by side, Space is the right barrel and Enter is the left.",
 	"Choose your gun is the first item in the main menu. You have a shotgun for birds and a rifle for rabbits. After the shotgun you choose the cartridge. More grams means a fuller pattern and more kick. Bigger pellets carry further and are needed for geese, but there are fewer of them, so small birds can slip through.",
-	"Semi-automatic and pump guns hold three cartridges. R loads them one at a time, and you can shoot before it is full.",
+	"Semi-automatic, pump and lever action guns hold three or five cartridges. R loads them one at a time, and you can shoot before it is full.",
 	"In duck flighting you wait in a hide beside the water as it gets dark, with other guns hidden around it. Duck may circle before they drop in, or go straight over. Any shot makes nearby birds flare up and turn away. Some evenings are very busy and some are very quiet. You cannot shoot birds that are sitting on the water.",
 	"In rabbit stalking you can go anywhere. Listen for nibbling, hopping and running. Rabbits hear your footsteps, see you move, and smell you if the wind blows from you to them. Go slowly, and get low. If one thumps its foot, the others run for their holes. Wait quietly and they come back out.",
 	"Z lies down and gets up again. X kneels. B goes from standing to kneeling to lying down. The lower you are, the steadier and quieter you are, but the slower you move. Enter holds your breath for five seconds, which steadies the rifle.",
@@ -17,12 +17,17 @@ const HELP := [
 	"Rabbits run in zigzags and sometimes leap. When one leaps, the clicks go high, so raise the rifle, or wait for it to land. Your bullet takes time to arrive, and the clicks already allow for that. Quiet rifles let you shoot again before the rest run.",
 	"Every kind sounds different. Teal whistle and come fast and low. Goldeneye wings whistle. Wigeon give a long whistle. Geese can be heard from far away. V tells you what is nearest and how far it is.",
 	"Q sends your dog to fetch a bird. E picks one up yourself if you walk to it.",
-	"To play online, both players need to be on the same home network. One chooses Create a game and reads out the code. The other chooses Join a game and types it. You share a peg and the same birds, and whoever hits a bird first gets it.",
+	"To play online, both players need to be on the same home network. One chooses Create a game and reads out the code. The other chooses Join a game and types it. Then the one who created it chooses pheasants, duck or rabbits. Whoever hits a bird or a rabbit first gets it. When it is over, press Enter to shoot again together without a new code.",
+	"Online, you each use the gun and ammunition you picked in the main menu, and you hear each other's guns. A small gun swings faster but needs better aim and does not reach as far. For duck and rabbits you choose 3, 5 or 10 minutes, or no time limit. Pheasants are a full day of six drives.",
+	"Hunting rabbits together, you can go anywhere. The rabbits notice both of you, so your friend's noise can spoil your shot. C says where your friend is. The rifle will not fire if your friend is in front of it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
 	"Choose Check for updates in the main menu to get the newest version. The game downloads it, closes, and opens again by itself.",
 	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird or rabbit, and A is Enter. With a rifle, left trigger holds your breath and the right shoulder button changes between standing, kneeling and lying down.",
 ]
 
+## Playing with a friend. What to say, and how many minutes. 0 is no limit.
+const ONLINE_TIMES := [["3 minutes", 3], ["5 minutes", 5], ["10 minutes", 10], ["No time limit. Either of you can finish it from the Escape menu", 0]]
+const MODES := ["Pheasant shoot", "Duck flighting", "Rabbit hunting"]
 const MENU_SOUND := ["amb_field", "amb_wind"]
 
 # Main menu places
@@ -32,12 +37,15 @@ var screen := ""
 var items: Array = []
 var index := 0
 var game: Match
-var last_summary := {}
+var last_setup := {}          # what was being shot, for starting again
+var _pending := []            # the friend has already chosen the next one
 var _gun_at := 0              # the gun being looked at in the gun menus
 var _site := 0
 var _others := 5
 var _field := 0
 var _time := 0
+var _online_time := 1
+var _timing := "rabbits"      # what the time menu is for
 var _rifles := false          # looking at rifles in the gun menus, not shotguns
 var _trigger := [false, false]
 var _stick_ready := true
@@ -71,7 +79,7 @@ func _ready() -> void:
 	Net.joined.connect(_on_joined)
 	Net.failed.connect(_on_failed)
 	Net.left.connect(_on_left)
-	Net.day_started.connect(func(peg, difficulty): _start(peg, difficulty))
+	Net.day_started.connect(_on_day)
 	Updater.checked.connect(_on_checked)
 	Updater.check_failed.connect(_on_check_failed)
 	Updater.progress.connect(func(p): if screen == "updating": Speech.now("%d percent." % p))
@@ -176,9 +184,12 @@ func _choose() -> void:
 					await get_tree().create_timer(0.8).timeout
 					get_tree().quit()
 		"pegs":
-			if Net.connected:
-				Net.send("day", [index + 1, Config.difficulty])
-			_start(index + 1)
+			_launch({"mode": "pheasant", "peg": index + 1})
+		"modes":
+			match index:
+				0: _pegs()
+				1: _sites(_site)
+				2: _fields()
 		"kinds":
 			if index == 2:
 				_main_menu("", M_GUN)
@@ -187,14 +198,21 @@ func _choose() -> void:
 				_gun_menu()
 		"fields":
 			_field = index
-			_times()
+			_times("rabbits")
 		"times":
-			_time = index
-			_start_rabbits()
+			if Net.connected:
+				_online_time = index
+			else:
+				_time = index
+			var minutes: int = _time_list()[index][1]
+			if _timing == "flight":
+				_launch({"mode": "flight", "site": _site, "others": _others, "minutes": minutes})
+			else:
+				_launch({"mode": "rabbits", "site": _field, "minutes": minutes})
 		"guns":
 			_gun_at = index
 			if _rifles:
-				Sfx.flat(Rifles.LOADS[Rifles.LIST[_gun_at]["load"]]["sound"], -8.0)
+				Sfx.flat(Rifles.sound(_gun_at, Rifles.LIST[_gun_at]["load"]), -6.0)
 			else:
 				Sfx.flat(Guns.LIST[_gun_at]["sound"], -8.0, 0.0, Guns.LIST[_gun_at]["tone"])
 			_load_menu()
@@ -213,7 +231,10 @@ func _choose() -> void:
 			_others_menu()
 		"others":
 			_others = index + Flight.LEAST_GUNS
-			_start_flight()
+			if Net.connected:
+				_times("flight")
+			else:
+				_launch({"mode": "flight", "site": _site, "others": _others, "minutes": Flight.FLIGHT_MINUTES})
 		"online":
 			match index:
 				0: _create()
@@ -251,22 +272,47 @@ func _choose() -> void:
 					screen = "game"
 					items = []
 					game.pack_up()
+				"Finish now, for both of you":
+					_unpause()
+					screen = "game"
+					items = []
+					game.pack_up_both()
 				_: _leave()
-		"results": _main_menu()
+		"results": _next_round()
 
 func _back() -> void:
 	match screen:
 		"pegs":
+			if Net.connected:
+				_modes("", 0)
+			else:
+				_main_menu("", M_PHEASANT)
+		"modes":
 			Net.close()
-			_main_menu("", M_PHEASANT)
+			_online()
 		"kinds": _main_menu("", M_GUN)
 		"guns": _kinds(int(_rifles))
-		"fields": _main_menu("", M_RABBIT)
-		"times": _fields(_field)
+		"fields":
+			if Net.connected:
+				_modes("", 2)
+			else:
+				_main_menu("", M_RABBIT)
+		"times":
+			if _timing == "flight":
+				_others_menu()
+			else:
+				_fields(_field)
 		"loads": _gun_menu(_gun_at)
-		"sites": _main_menu("", M_DUCK)
+		"sites":
+			if Net.connected:
+				_modes("", 1)
+			else:
+				_main_menu("", M_DUCK)
 		"others": _sites(_site)
-		"results": _main_menu()
+		"results":
+			Net.close()
+			_pending = []
+			_main_menu()
 		"settings": _main_menu("", M_SETTINGS)
 		"help": _main_menu("", M_HELP)
 		"online": _main_menu("", M_ONLINE)
@@ -319,15 +365,12 @@ func _fields(at := -1) -> void:
 		list.append("%s. %s" % [p["name"], p["about"]])
 	_show("fields", "Rabbit stalking", list, "Rabbit stalking. Choose where to go. ", _field if at < 0 else at)
 
-func _times() -> void:
-	_show("times", "How long", Rabbits.TIMES.map(func(t): return t[0]), "How long do you want? ", _time)
+func _time_list() -> Array:
+	return ONLINE_TIMES if Net.connected else Rabbits.TIMES
 
-func _start_rabbits() -> void:
-	var r := Rabbits.new()
-	r.set_up(_field, _time)
-	last_summary = {"rabbits": true}
-	_play(r)
-	r.begin()
+func _times(what: String) -> void:
+	_timing = what
+	_show("times", "How long", _time_list().map(func(t): return t[0]), "How long do you want? ", _online_time if Net.connected else _time)
 
 func _load_menu() -> void:
 	if _rifles:
@@ -353,13 +396,6 @@ func _others_menu() -> void:
 	for n in range(Flight.LEAST_GUNS, Flight.MOST_GUNS + 1):
 		list.append("%d other guns" % n)
 	_show("others", "How many other guns", list, "How many other guns do you want around the water? ", _others - Flight.LEAST_GUNS)
-
-func _start_flight() -> void:
-	var f := Flight.new()
-	f.set_up(_site, _others)
-	last_summary = {"flight": true}
-	_play(f)
-	f.begin()
 
 # ----------------------------------------------------------------- updates
 
@@ -430,7 +466,7 @@ func _create() -> void:
 
 func _wait_text() -> String:
 	if Net.connected:
-		return "Waiting for %s to choose the peg." % Net.friend
+		return "Waiting for %s to choose what to shoot." % Net.friend
 	if Net.host:
 		return "Your code is %s. Tell your friend to choose Join a game and type %s. If Windows asks, choose Allow." % [_spaced(Net.my_code()), _spaced(Net.my_code())]
 	return "Connecting to your friend. If Windows asks, choose Allow."
@@ -442,9 +478,39 @@ func _spaced(code: String) -> String:
 func _on_joined(friend: String) -> void:
 	Sfx.flat("menu_select")
 	if Net.host:
-		_pegs("%s has joined. " % friend)
+		_modes("%s has joined. " % friend)
 	else:
-		_show("wait", "Connected", ["Waiting for %s" % friend, "Cancel"], "Connected to %s. " % friend)
+		_wait_for_choice("Connected to %s. " % friend)
+
+func _wait_for_choice(intro := "") -> void:
+	_remind = 0.0
+	_show("wait", "Connected", ["Waiting for %s to choose what to shoot" % Net.friend, "Cancel"], intro)
+
+func _modes(intro := "", at := 0) -> void:
+	_show("modes", "What do you want to shoot", MODES, intro + "Choose what to shoot. Each of you uses the gun you picked in the main menu. ", at)
+
+## The creator of the game has chosen. If you are still busy with the last one, it waits for you.
+func _on_day(setup: Dictionary, difficulty: int) -> void:
+	if game == null and screen != "results":
+		_begin(setup, difficulty)
+		return
+	_pending = [setup, difficulty]
+	if screen == "results":
+		Speech.queue("%s has chosen what to shoot next. Press Enter to join in." % Net.friend)
+	else:
+		Speech.queue("%s has finished, and is waiting for you to start the next one." % Net.friend)
+
+func _next_round() -> void:
+	if not Net.connected:
+		_main_menu()
+	elif not _pending.is_empty():
+		var p := _pending
+		_pending = []
+		_begin(p[0], p[1])
+	elif Net.host:
+		_modes()
+	else:
+		_wait_for_choice()
 
 func _on_failed(reason: String) -> void:
 	if reason == "version":
@@ -453,8 +519,11 @@ func _on_failed(reason: String) -> void:
 		_online("Could not connect. Check the code, that your friend is waiting in Create a game, and that you are both on the same network. ")
 
 func _on_left() -> void:
-	if screen in ["wait", "pegs"]:
+	_pending = []
+	if screen in ["wait", "modes", "pegs", "sites", "others", "fields", "times"]:
 		_online("%s has left. " % Net.friend)
+	elif screen == "results":
+		Speech.queue("%s has left." % Net.friend)
 
 ## A simple typing box, spoken as you go.
 func _type(name_: String, prompt: String, code := false) -> void:
@@ -516,16 +585,32 @@ func _typed_done() -> void:
 
 # ------------------------------------------------------------------ playing
 
-func _start(peg: int, difficulty := -1) -> void:
+## Starts a game alone, or for both players if a friend is connected.
+func _launch(setup: Dictionary) -> void:
+	if Net.connected:
+		Net.send("day", [setup, Config.difficulty])
+	_begin(setup, Config.difficulty)
+
+func _begin(setup: Dictionary, difficulty: int) -> void:
 	if game:
 		return
-	var m := Match.new()
+	var m: Match
+	var minutes := clampf(float(setup.get("minutes", 0)), 0.0, 60.0)
+	match setup.get("mode", ""):
+		"flight":
+			m = Flight.new()
+			(m as Flight).set_up(int(setup.get("site", 0)), int(setup.get("others", 5)))
+			m.set_minutes(minutes)
+		"rabbits":
+			m = Rabbits.new()
+			(m as Rabbits).set_up(int(setup.get("site", 0)), int(minutes))
+		_:
+			m = Match.new()
 	m.online = Net.connected
-	if difficulty >= 0:
-		m.level = Match.LEVELS[difficulty]      # the same for both players
-	last_summary = {"peg": peg}
+	m.use_level(difficulty)      # the same for both players
+	last_setup = setup
 	_play(m)
-	m.begin(peg)
+	m.begin(clampi(int(setup.get("peg", 5)), 1, Match.PEGS))
 
 func _play(m: Match) -> void:
 	screen = "game"
@@ -543,7 +628,10 @@ func _pause() -> void:
 		# The shoot carries on for your friend, so it cannot stop.
 		game.aim_in = Vector2.ZERO
 		game.move_in = Vector2.ZERO
-		_show("pause", "Menu", ["Carry on", "Leave the game"], "Menu. The shoot is still going on. ")
+		var list := ["Carry on", "Leave the game"]
+		if game.phase == "drive" and (game is Flight or game is Rabbits):
+			list.insert(1, "Finish now, for both of you")
+		_show("pause", "Menu", list, "Menu. The shoot is still going on. ")
 		return
 	get_tree().paused = true
 	for v in Sfx.voices:
@@ -571,16 +659,12 @@ func _drop_game() -> void:
 
 func _start_over() -> void:
 	_drop_game()
-	if last_summary.has("flight"):
-		_start_flight()
-	elif last_summary.has("rabbits"):
-		_start_rabbits()
-	else:
-		_start(last_summary["peg"])
+	_begin(last_setup, Config.difficulty)
 
 func _leave() -> void:
 	_drop_game()
 	Net.close()
+	_pending = []
 	_main_menu()
 
 func _day_over(s: Dictionary) -> void:
@@ -588,7 +672,6 @@ func _day_over(s: Dictionary) -> void:
 
 func _finish(s: Dictionary) -> void:
 	_drop_game()
-	Net.close()
 	var pct := roundi(100.0 * s["hits"] / s["shots"]) if s["shots"] > 0 else 0
 	var rabbits: bool = s.get("mode", "") == "rabbits"
 	var what := "Rabbits" if rabbits else "Birds"
@@ -596,6 +679,8 @@ func _finish(s: Dictionary) -> void:
 	for k in s["kinds"]:
 		list.append("%s: %d" % [k.capitalize(), s["kinds"][k]])
 	if s["online"]:
+		if s["friend_gun"] != "":
+			list.push_front("%s used the %s" % [s["friend"], s["friend_gun"]])
 		list.push_front("%s shot: %d, with %d shots" % [s["friend"], s["friend_hits"], s["friend_shots"]])
 	var flight: bool = s.get("mode", "") == "flight"
 	if flight:
@@ -613,18 +698,18 @@ func _finish(s: Dictionary) -> void:
 	var intro := "The flight is over. " if flight else ("You head home. " if rabbits else "The day is over. ")
 	if s["online"]:
 		if s["hits"] == s["friend_hits"]:
-			intro += "It is a draw, %d birds each. " % s["hits"]
+			intro += "It is a draw, %s each. " % Match._count(s["hits"], what.to_lower().trim_suffix("s"))
 		elif s["hits"] > s["friend_hits"]:
-			intro += "You win, %d birds to %d. " % [s["hits"], s["friend_hits"]]
+			intro += "You win, %s to %d. " % [Match._count(s["hits"], what.to_lower().trim_suffix("s")), s["friend_hits"]]
 		else:
-			intro += "%s wins, %d birds to %d. " % [s["friend"], s["friend_hits"], s["hits"]]
+			intro += "%s wins, %s to %d. " % [s["friend"], Match._count(s["friend_hits"], what.to_lower().trim_suffix("s")), s["hits"]]
 	var best_key := "best_flight" if flight else ("best_rabbits" if rabbits else "best")
 	if s["hits"] > Config.get(best_key):
 		Config.set(best_key, s["hits"])
 		Config.save()
 		intro += "That is your best %s yet. " % ("flight" if flight else ("evening" if rabbits else "bag"))
 	list.append("Best %s: %d" % ["flight" if flight else ("evening" if rabbits else "bag"), Config.get(best_key)])
-	_show("results", "Your flight" if flight else ("Your evening" if rabbits else "Your day"), list, intro + "Arrow down to read your results, and Enter for the main menu. ")
+	_show("results", "Your flight" if flight else ("Your evening" if rabbits else "Your day"), list, intro + (("%s has already chosen the next one. " % Net.friend if not _pending.is_empty() else "") + "Arrow down to read your results. Enter to shoot again with %s, or Escape to leave. " % Net.friend if Net.connected else "Arrow down to read your results, and Enter for the main menu. "))
 
 func _process(delta: float) -> void:
 	if screen == "wait":

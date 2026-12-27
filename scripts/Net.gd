@@ -7,20 +7,22 @@ extends Node
 signal joined(friend: String)
 signal failed(reason: String)
 signal left
-signal day_started(peg: int, difficulty: int)
+signal day_started(setup: Dictionary, difficulty: int)
 signal friend_ready
 signal drive_started
 signal bird_flushed(data: Dictionary)
 signal bird_claimed(id: int)
 signal claim_refused
 signal bird_killed(id: int, who: int, at: Vector3, vel: Vector3)
-signal friend_shot(gun: int)
-signal friend_moved(pos: Vector3, time_left: float)
-signal neighbour_shot(at: Vector3)
+signal friend_shot(gun: int, load_id: String)
+signal friend_moved(pos: Vector3, time: float, posture: int, noise: float)
+signal neighbour_shot(at: Vector3, sound: String, tone: float)
+signal told(what: String, args: Array)       # news from whoever created the game
+signal asked(what: String, args: Array)      # a request from either player
 signal drive_ended(host_hits: int, host_shots: int, guest_hits: int, guest_shots: int)
 
 const PORT := 58273
-const VERSION := 3
+const VERSION := 4
 const GIVE_UP := 120.0
 
 var port := PORT
@@ -28,6 +30,7 @@ var active := false
 var host := false
 var connected := false
 var friend := "Your friend"
+var friend_gun := ""
 var _address := ""
 var _trying := 0.0
 var _retry := 0.0
@@ -101,6 +104,7 @@ func _hello(their_name: String, version: int) -> void:
 	friend = their_name.strip_edges().left(20)
 	if friend == "":
 		friend = "Your friend"
+	friend_gun = ""
 	connected = true
 	if host:
 		multiplayer.multiplayer_peer.refuse_new_connections = true
@@ -154,14 +158,17 @@ func send(what: StringName, args := []) -> void:
 	if connected:
 		callv("rpc", [what] + args)
 
-@rpc("authority", "reliable") func day(peg: int, difficulty: int) -> void: day_started.emit(clampi(peg, 1, 10), clampi(difficulty, 0, 2))
+@rpc("authority", "reliable") func day(setup: Dictionary, difficulty: int) -> void: day_started.emit(setup, clampi(difficulty, 0, 2))
+@rpc("any_peer", "reliable") func armed(text: String) -> void: friend_gun = text.left(120)
+@rpc("authority", "reliable") func tell(what: String, args: Array) -> void: told.emit(what, args)
+@rpc("any_peer", "reliable") func ask(what: String, args: Array) -> void: asked.emit(what, args)
 @rpc("any_peer", "reliable") func ready_up() -> void: friend_ready.emit()
 @rpc("authority", "reliable") func start_drive() -> void: drive_started.emit()
 @rpc("authority", "reliable") func flush(data: Dictionary) -> void: bird_flushed.emit(data)
 @rpc("any_peer", "reliable") func claim(id: int) -> void: bird_claimed.emit(id)
 @rpc("authority", "reliable") func refuse() -> void: claim_refused.emit()
 @rpc("authority", "reliable") func kill(id: int, who: int, at: Vector3, vel: Vector3) -> void: bird_killed.emit(id, who, at, vel)
-@rpc("any_peer", "reliable") func shot(gun: int) -> void: friend_shot.emit(clampi(gun, 0, Guns.LIST.size() - 1))
-@rpc("any_peer", "unreliable_ordered") func moved(pos: Vector3, time_left: float) -> void: friend_moved.emit(pos, time_left)
-@rpc("authority", "reliable") func neighbour(at: Vector3) -> void: neighbour_shot.emit(at)
+@rpc("any_peer", "reliable") func shot(gun: int, load_id: String) -> void: friend_shot.emit(gun, load_id)
+@rpc("any_peer", "unreliable_ordered") func moved(pos: Vector3, time: float, posture: int, noise: float) -> void: friend_moved.emit(pos, time, posture, noise)
+@rpc("authority", "reliable") func neighbour(at: Vector3, sound: String, tone: float) -> void: neighbour_shot.emit(at, sound, tone)
 @rpc("authority", "reliable") func end_drive(hh: int, hs: int, gh: int, gs: int) -> void: drive_ended.emit(hh, hs, gh, gs)

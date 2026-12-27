@@ -1,0 +1,89 @@
+extends Node
+## Half of a real two-player session through the real menus. Args: host|join port mode[,mode] minutesIndex gun load outfile [speed] [leave|finish]
+## Both halves write down where everything is every five seconds, so the two can be compared.
+var m: Control
+var who := ""
+var modes := []
+var minutes := 0
+var out := []
+var speed := 4.0
+var special := ""
+var last_mark := 0
+var seen_game = null
+var rounds := 0
+var acted := false
+var heard := {}
+var file := ""
+var idle := 0.0
+var near := 0.0
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	who = a[0]; Net.port = int(a[1]); modes = a[2].split(","); minutes = int(a[3]); file = a[6]
+	if a.size() > 7: speed = float(a[7])
+	if a.size() > 8: special = a[8]
+	seed(11 if who == "host" else 77)
+	Config.last_version = Updater.version
+	Config.player_name = "Harry" if who == "host" else "Gina"
+	Config.best = 99999; Config.best_flight = 99999; Config.best_rabbits = 99999
+	Config.difficulty = 1 if who == "host" else 2
+	Config.gun = int(a[4]); Config.load_id = a[5].split("+")[0]
+	Config.rifle = int(a[5].split("+")[1]); Config.rifle_load = a[5].split("+")[2]
+	m = load("res://scripts/Main.gd").new(); add_child(m)
+	Net.friend_shot.connect(func(g, l): heard[str([g, l])] = heard.get(str([g, l]), 0) + 1)
+	get_tree().create_timer(85.0, true, false, true).timeout.connect(func(): print(who, " TIMEOUT screen=", m.screen, " phase=", m.game.phase if m.game else "none"); finish())
+	await get_tree().create_timer(1.0).timeout
+	if who == "host": m._create()
+	else:
+		await get_tree().create_timer(0.5).timeout
+		m.screen = "code"; m._typed = Net.my_code(); m._typed_done()
+func finish() -> void:
+	var f := FileAccess.open(file, FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
+	print("DUO %s heard friend's shots: %s" % [who, heard]); Net.close(); get_tree().quit()
+func pick(i: int) -> void:
+	m.index = i; m._choose()
+func _process(d: float) -> void:
+	if m == null: return
+	match m.screen:
+		"modes": pick({"pheasant": 0, "flight": 1, "rabbits": 2}[modes[rounds]])
+		"pegs": pick(4)
+		"sites": pick(1)
+		"others": pick(2)
+		"fields": pick(3)
+		"times": pick(minutes)
+		"results":
+			Engine.time_scale = 1.0
+			idle += d
+			if idle > 0.6:
+				idle = 0.0; rounds += 1
+				print("DUO %s results: %s" % [who, m.items]); print("   ", Speech.last.left(330))
+				if rounds >= modes.size(): m = null; get_tree().create_timer(0.8).timeout.connect(finish); return
+				pick(0)
+		"wait": if rounds > 0 and not Net.connected: finish()
+	var g: Match = m.game
+	if g == null: return
+	if g != seen_game:
+		seen_game = g; last_mark = 0; Engine.time_scale = speed; Engine.max_fps = 120
+		if modes[rounds] == "pheasant": g.drive_seconds = 25.0
+	g.aim_in = Vector2.ZERO
+	if g.phase == "walk" and not g is Rabbits:
+		if not g._at_peg: g.go_to_peg()
+		elif not g._me_ready: g.start_or_continue()
+	elif g.phase == "final": g.start_or_continue()
+	elif g.phase == "drive":
+		if special == "leave" and who == "host" and g.run_time > 40.0: print("host leaves"); Net.close(); get_tree().quit(); m = null; return
+		if special == "finish" and who == "join" and g.run_time > 60.0 and not acted: acted = true; g.pack_up_both()
+		if special == "leave" and g.run_time > 100.0: g.pack_up()
+		var mark := int(g.run_time / 5.0)
+		if mark > last_mark:
+			last_mark = mark
+			var row := {}
+			for b in g.birds: row[str(b.id)] = [b.pos.x, b.pos.y, b.pos.z, b.get("state") if "state" in b else ""]
+			out.append([rounds, g.drive, g.run_time, row])
+		if g is Rabbits and g.stance != Rabbits.LIE and g.run_time > 2.0: g.set_stance(Rabbits.LIE)
+		var b = g.best_target()
+		if g is Rabbits and b == null: g.go_to_peg()
+		if g.loaded() == 0: g.start_reload()
+		if b and randf() < 0.1:
+			var d2 = g.lead_point(b) - g.muzzle()
+			g.yaw = rad_to_deg(atan2(d2.x, -d2.z)); g.pitch = rad_to_deg(atan2(d2.y, Vector2(d2.x, d2.z).length()))
+			if randf() < 0.3: g.fire(0 if g.gun["type"] != "sxs" or g.chamber[0] else 1)

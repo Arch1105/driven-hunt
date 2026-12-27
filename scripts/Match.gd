@@ -89,6 +89,7 @@ var first_barrel := 0
 var reload_left := 0.0
 var drive_seconds := DRIVE_SECONDS
 var time_left := DRIVE_SECONDS
+var run_time := 0.0               # seconds since the shooting started
 var drive_shots := 0
 var drive_hits := 0
 var shots := 0
@@ -131,11 +132,14 @@ var friend_shots := 0
 var friend_drive_hits := 0
 var friend_drive_shots := 0
 var friend_pos := Vector3.ZERO
+var friend_posture := 0
+var friend_noise := 0.0
 var killed_log := {}
 var _friend_step := 0.0
 var _me_ready := false
 var _friend_is_ready := false
 var _send_in := 0.0
+var _packer := ""               # the friend, if they ended it early
 
 var dog_pos := Vector3.ZERO
 var dog_state := "heel"           # heel, out, back
@@ -146,10 +150,24 @@ var _dog_swims := false
 var _stream: Array = []
 
 func _init() -> void:
-	level = LEVELS[Config.difficulty]
+	use_level(Config.difficulty)
 	gun = Guns.LIST[Config.gun]
 	use_load(Config.load_id if Guns.fits(Config.gun, Config.load_id) else String(gun["load"]))
 	chamber = _full()
+
+func use_level(n: int) -> void:
+	level = LEVELS[n]
+
+## How long the shooting lasts. 0 is no limit.
+func set_minutes(m: float) -> void:
+	drive_seconds = m * 60.0 if m > 0.0 else INF
+	time_left = drive_seconds
+
+func endless() -> bool:
+	return is_inf(drive_seconds)
+
+func _clock_text(what := "left") -> String:
+	return "No time limit. " if endless() else "%d minutes %d seconds %s. " % [int(maxf(time_left, 0)) / 60, int(maxf(time_left, 0)) % 60, what]
 
 func use_load(id: String) -> void:
 	load_id = id
@@ -164,9 +182,9 @@ func _full() -> Array:
 func loaded() -> int:
 	return chamber.count(true)
 
-## Semi-automatics and pumps are loaded one cartridge at a time.
+## Semi-automatics, pumps and lever actions are loaded one cartridge at a time.
 func one_at_a_time() -> bool:
-	return gun["type"] in ["auto", "pump"]
+	return gun["type"] in ["auto", "pump", "lever"]
 
 func gun_text() -> String:
 	return "%s, %s" % [gun["name"], shell["name"]]
@@ -185,13 +203,16 @@ func _ready() -> void:
 		Net.drive_started.connect(_start_drive)
 		Net.bird_flushed.connect(_on_flushed)
 		Net.bird_claimed.connect(func(id): _settle(id, 2))
-		Net.claim_refused.connect(func(): Speech.queue("%s got it first." % Net.friend))
+		Net.claim_refused.connect(func(): if phase == "drive": Speech.queue("%s got it first." % Net.friend))
 		Net.bird_killed.connect(_on_killed)
 		Net.friend_shot.connect(_on_friend_shot)
 		Net.friend_moved.connect(_on_friend_moved)
-		Net.neighbour_shot.connect(func(at): Sfx.at("gun_far", at, 4.0, 22.0, randf_range(0.94, 1.06), true))
+		Net.neighbour_shot.connect(_gun_heard)
+		Net.told.connect(_on_told)
+		Net.asked.connect(_on_asked)
 		Net.drive_ended.connect(_on_drive_ended)
 		Net.left.connect(_on_friend_left)
+		Net.send("armed", [gun_text()])
 	_add_water()
 
 func _add_water() -> void:
@@ -283,7 +304,7 @@ func _process(delta: float) -> void:
 		_send_in -= delta
 		if _send_in <= 0.0:
 			_send_in = 0.1
-			Net.send("moved", [pos, time_left])
+			Net.send("moved", [pos, run_time, _posture(), _my_noise()])
 
 func step(dt: float) -> void:
 	_clock += dt
@@ -429,8 +450,9 @@ func _swing(v: float, want: float, dt: float) -> float:
 func in_reach(b: Bird) -> bool:
 	return not b.shot and b.pos.distance_to(muzzle()) < _range(b) and elevation(b) > SAFE_PITCH
 
+## How far this gun and cartridge can be trusted, so the clicks suit the gun you carry.
 func _range(_b: Bird) -> float:
-	return 50.0
+	return clampf(gun["reach"].max() * shell["power"] * 0.98, 22.0, 62.0)
 
 ## Still too far to shoot, but close enough for the player's click distance setting.
 func _coming(b: Bird) -> bool:
@@ -524,13 +546,15 @@ func fire(trigger := 0) -> void:
 		_action = [0.07, "auto_cycle"]
 	elif gun["type"] == "pump":
 		_action = [0.2, "pump"]
+	elif gun["type"] == "lever":
+		_action = [0.22, "lever_big"]
 	var weight: float = shell["grams"] / 30.0
 	drive_shots += 1
 	shots += 1
-	Sfx.flat(gun["sound"], clampf((weight - 1.0) * 4.0, -1.5, 1.5), 0.0, gun["tone"] * randf_range(0.98, 1.02) * (1.0 - (weight - 1.0) * 0.12))
+	Sfx.flat(gun["sound"], _bang_gain(weight), 0.0, _bang_pitch(gun, weight))
 	rumble.emit(1.0, 0.25)
 	if online:
-		Net.send("shot", [Config.gun])
+		Net.send("shot", [Config.gun, load_id])
 	var target := best_target()
 	var aimed := gun_dir()
 	var was_pitch := pitch
@@ -543,9 +567,10 @@ func fire(trigger := 0) -> void:
 		Speech.queue("Careful! That was a low shot. Keep your barrels up in the sky.")
 		return
 	if target == null:
-		var early := guide_target()
-		if early and rad_to_deg(aimed.angle_to(lead_point(early) - muzzle())) < level["tol"] * 1.5:
-			Speech.queue("Too far. Wait for the double click.")
+		for b in birds:
+			if not b.shot and elevation(b) > SAFE_PITCH and b.pos.distance_to(muzzle()) < 90.0 and rad_to_deg(aimed.angle_to(lead_point(b) - muzzle())) < level["tol"] * 1.5:
+				Speech.queue("Too far for that gun. Wait for the double click.")
+				break
 		return
 	var to := lead_point(target) - muzzle()
 	var err := rad_to_deg(aimed.angle_to(to))
@@ -565,6 +590,13 @@ func fire(trigger := 0) -> void:
 		Speech.queue("Missed, too far for that cartridge.")
 	elif err < 30.0:
 		Speech.queue("Missed, " + _why(target, aimed, to, err <= tol))
+
+## Bigger cartridges are a little louder and deeper.
+func _bang_gain(weight: float) -> float:
+	return clampf((weight - 1.0) * 4.0, -2.5, 1.5)
+
+func _bang_pitch(which: Dictionary, weight: float) -> float:
+	return which["tone"] * randf_range(0.98, 1.02) * (1.0 - clampf(weight - 1.0, -0.3, 0.5) * 0.12)
 
 ## More pellets fill the pattern better, which matters most on small birds.
 func _pattern(b: Bird) -> float:
@@ -605,6 +637,9 @@ func select_barrel() -> void:
 	if one_at_a_time():
 		Speech.now("This gun has one barrel and %d shots." % gun["shots"])
 		return
+	if gun["type"] == "single":
+		Speech.now("This gun has one barrel and one shot.")
+		return
 	if gun["type"] == "sxs":
 		Speech.now("Side by side has two triggers. Space for the right barrel, Enter for the left.")
 		return
@@ -621,8 +656,8 @@ func start_reload() -> void:
 	if one_at_a_time():
 		reload_left = 0.55
 		return
-	var spent := int(not chamber[0]) + int(not chamber[1])
-	var total: float = gun["reload"] - (0.7 if spent == 1 else 0.0)
+	var spent := chamber.count(false)
+	var total: float = gun["reload"] - (0.7 if spent == 1 and chamber.size() == 2 else 0.0)
 	reload_left = total
 	_reload_cues = [[total, "gun_open"], [total - 0.45, "shell_drop"], [total - 1.1, "shell_in"]]
 	if spent == 2:
@@ -684,6 +719,7 @@ func _start_drive() -> void:
 	friend_drive_shots = 0
 	_waiting.clear()
 	time_left = drive_seconds
+	run_time = 0.0
 	drive_shots = 0
 	drive_hits = 0
 	chamber = _full()
@@ -693,9 +729,12 @@ func _start_drive() -> void:
 	_said.clear()
 	Sfx.at("horn", Vector3(pos.x * 0.5, 2, -60), 0.0, 45.0)
 	Speech.now("Drive %d, %s. The beaters are coming through. The wood is in front of you." % [drive + 1, DRIVE_INFO[drive]["name"]])
+	if drive == 0:
+		_say_friend_gun()
 
 func _run_drive(dt: float) -> void:
 	time_left -= dt
+	run_time += dt
 	for mark in [[60.0, "One minute left."], [120.0, "Two minutes left."]]:
 		if time_left < mark[0] and drive_seconds > mark[0] and not _said.has(mark[1]):
 			_said[mark[1]] = _clock
@@ -884,15 +923,19 @@ func _neighbours(b: Bird) -> void:
 		var g := peg_pos(n) + Vector3(0, 1.5, 0)
 		if b.pos.distance_to(g) < 27.0:
 			b.tried[n] = true
-			Sfx.at("gun_far", g, 4.0, 22.0, randf_range(0.94, 1.06), true)
+			_gun_heard(g, "gun_far", 1.0)
 			if online:
-				Net.send("neighbour", [g])
+				Net.send("neighbour", [g, "gun_far", 1.0])
 			if randf() < 0.45:
 				if online:
 					killed_log[b.id] = 0
 					Net.send("kill", [b.id, 0, b.pos, b.vel])
 				_drop(b, false)
 				return
+
+## Another gun somewhere along the line.
+func _gun_heard(at: Vector3, _sound: String, _tone: float) -> void:
+	Sfx.at("gun_far", at, 4.0, 22.0, randf_range(0.94, 1.06), true)
 
 func _fall(dt: float) -> void:
 	for f in falling.duplicate():
@@ -946,7 +989,12 @@ func _end_drive() -> void:
 
 func _finish_day() -> void:
 	phase = "over"
-	day_over.emit({"hits": hits, "shots": shots, "picked": picked, "low": low_shots, "kinds": by_kind, "history": history, "online": was_online, "friend": Net.friend, "friend_hits": friend_hits, "friend_shots": friend_shots})
+	day_over.emit(_summary({"kinds": by_kind, "history": history}))
+
+func _summary(more: Dictionary) -> Dictionary:
+	var s := {"hits": hits, "shots": shots, "picked": picked, "low": low_shots, "kinds": {}, "history": [], "online": was_online, "friend": Net.friend, "friend_hits": friend_hits, "friend_shots": friend_shots, "friend_gun": Net.friend_gun}
+	s.merge(more, true)
+	return s
 
 # ---------------------------------------------------------------- the dog
 
@@ -1117,7 +1165,7 @@ func _stand() -> Vector3:
 func _standing() -> String:
 	if hits == friend_hits:
 		return "You are level on %d each." % hits
-	return "Over the day %s, %d to %d." % ["you are winning" if hits > friend_hits else Net.friend + " is winning", maxi(hits, friend_hits), mini(hits, friend_hits)]
+	return "Overall %s, %d to %d." % ["you are winning" if hits > friend_hits else Net.friend + " is winning", maxi(hits, friend_hits), mini(hits, friend_hits)]
 
 func _ready_up() -> void:
 	if _me_ready:
@@ -1130,9 +1178,11 @@ func _ready_up() -> void:
 	_try_start()
 
 func _on_friend_ready() -> void:
+	if phase != "walk":
+		return
 	_friend_is_ready = true
 	if not _me_ready:
-		Speech.queue("%s is ready at the peg." % Net.friend)
+		Speech.queue("%s is ready." % Net.friend)
 	_try_start()
 
 func _try_start() -> void:
@@ -1186,24 +1236,68 @@ func _award(b: Bird, who: int) -> void:
 		_drop(b, false)
 		Speech.queue("%s got a %s." % [Net.friend, b.label])
 
-func _on_friend_shot(which: int) -> void:
+func _on_friend_shot(which: int, with_load: String) -> void:
+	if phase != "drive":
+		return
 	friend_shots += 1
 	friend_drive_shots += 1
-	Sfx.at(Guns.LIST[which]["sound"], friend_pos + Vector3(0, 1.5, 0), 0.0, 5.0, Guns.LIST[which]["tone"] * randf_range(0.98, 1.02), true)
+	_friend_bang(which, with_load)
 
-func _on_friend_moved(to: Vector3, their_time: float) -> void:
+## Your friend's own gun and cartridge, heard from where they are standing.
+func _friend_bang(which: int, with_load: String) -> void:
+	var g: Dictionary = Guns.LIST[clampi(which, 0, Guns.LIST.size() - 1)]
+	var weight: float = Guns.LOADS[with_load]["grams"] / 30.0 if Guns.LOADS.has(with_load) else 1.0
+	Sfx.at(g["sound"], friend_pos + Vector3(0, 1.5, 0), _bang_gain(weight), 5.0, _bang_pitch(g, weight), true)
+
+func _say_friend_gun() -> void:
+	if online and Net.friend_gun != "":
+		Speech.queue("%s has the %s." % [Net.friend, Net.friend_gun])
+
+## How you are holding yourself, and how much noise you make. Only rabbits care.
+func _posture() -> int:
+	return 0
+
+func _my_noise() -> float:
+	return 0.0
+
+func _on_told(_what: String, _args: Array) -> void:
+	pass
+
+func _on_asked(what: String, _args: Array) -> void:
+	if what == "pack_up" and Net.host and phase == "drive":
+		_packer = Net.friend
+		_end_drive()
+
+## Finish early, for both players.
+func pack_up_both() -> void:
+	if phase != "drive":
+		return
+	if in_charge():
+		if online:
+			Net.send("tell", ["packed_up", []])
+		_end_drive()
+	else:
+		Net.send("ask", ["pack_up", []])
+
+func _on_friend_moved(to: Vector3, their_time: float, posture: int, noise: float) -> void:
+	friend_posture = clampi(posture, 0, 2)
+	friend_noise = noise
 	_friend_step += to.distance_to(friend_pos)
 	friend_pos = to
 	if _friend_step > 0.85:
 		_friend_step = 0.0
-		Sfx.at("step_" + surface_at(to), to, -6.0, 5.0)
+		Sfx.at("step_" + surface_at(to), to, -6.0 - 5.0 * friend_posture, 5.0)
 	# Keep the guest's birds exactly in time with the host's.
-	var drift := time_left - their_time
-	if phase == "drive" and not Net.host and absf(drift) > 0.15 and their_time > 0.0 and time_left < drive_seconds - 1.0:
-		time_left = their_time
+	var drift := their_time - run_time
+	if phase == "drive" and not Net.host and absf(drift) > 0.15 and their_time > 0.0 and run_time > 1.0:
+		run_time = their_time
+		time_left -= drift
 		for b in birds:
-			b.gone = maxf(0.0, b.gone + b.speed * drift)
-			b.pos = _path(b, b.gone)
+			_retime(b, drift)
+
+func _retime(b: Bird, drift: float) -> void:
+	b.gone = maxf(0.0, b.gone + b.speed * drift)
+	b.pos = _path(b, b.gone)
 
 func _on_drive_ended(hh: int, hs: int, gh: int, gs: int) -> void:
 	# The host's count is final, in case a shot went off as the horn blew.
@@ -1221,7 +1315,11 @@ func _on_friend_left() -> void:
 	online = false
 	if phase == "final" or phase == "over":
 		return
-	_spawn = randf_range(5.0, 15.0)
-	_spawn_other = randf_range(8.0, 20.0)
 	_next_id = 100000
 	Speech.now("%s has left the game. You can carry on by yourself, or press Escape to leave." % Net.friend)
+	_take_over()
+
+## The friend has gone, so this computer now looks after the birds.
+func _take_over() -> void:
+	_spawn = randf_range(5.0, 15.0)
+	_spawn_other = randf_range(8.0, 20.0)
