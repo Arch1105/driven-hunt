@@ -7,6 +7,7 @@ Set-Location $root
 $godot = Join-Path (Split-Path $root) "bash royale\tools\godot\Godot_v4.7.1-stable_win64_console.exe"
 $out = Join-Path $root "build\windows"
 $zip = Join-Path $root "build\DrivenHunt-Windows.zip"
+if (-not (Select-String -Path (Join-Path $root "scripts\Changes.gd") -SimpleMatch "[`"$Version`"," -Quiet)) { throw "Add $Version to scripts\Changes.gd first, so it is in the change log" }
 if (git tag -l "v$Version") { throw "v$Version is already released" }
 
 $utf8 = New-Object Text.UTF8Encoding $false

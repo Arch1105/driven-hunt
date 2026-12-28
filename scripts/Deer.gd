@@ -63,6 +63,11 @@ const ONLINE_LENGTHS := [["3 minutes", 3], ["5 minutes", 5], ["10 minutes", 10],
 var half := 300.0                      # the ground is 600 metres across
 const SCAN_REACH := 24.0
 const DOING := {"feed": "feeding", "walk": "walking", "drink": "drinking", "rest": "lying down", "alert": "standing still, listening", "come": "coming to the call", "run": "running", "prowl": "prowling", "charge": "charging"}
+## Where a bullet can hit, as [how far forward, how high], measured from the middle of the chest.
+const BODY := {"head": Vector2(0.72, 0.5), "neck": Vector2(0.44, 0.36), "spine": Vector2(-0.05, 0.5), "heart": Vector2(0.16, -0.27), "lungs": Vector2(0.05, 0.06), "liver": Vector2(-0.36, -0.05),
+	"stomach": Vector2(-0.58, -0.12), "intestines": Vector2(-0.88, -0.1), "shoulder": Vector2(0.36, 0.0), "front leg": Vector2(0.25, -0.75), "back leg": Vector2(-0.85, -0.55)}
+const MARKS := {"head": "head shot", "neck": "neck shot", "spine": "spine shot", "heart": "heart shot", "lungs": "double lung shot", "lung": "single lung shot", "liver": "liver shot",
+	"stomach": "stomach shot", "intestines": "shot in the intestines", "shoulder": "shoulder shot", "front leg": "front leg shot", "back leg": "back leg shot"}
 const NUMBERS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 class Beast extends Rabbits.Rabbit:
@@ -83,6 +88,7 @@ class Beast extends Rabbits.Rabbit:
 	var drip := 0.0                # distance since the last blood
 	var trail := 0.0               # and since it was hit
 	var splashed := -99.0          # when it last ran into water
+	var marks: Array = []          # every bullet that hit it: [which player, where]
 
 var herds := {}                        # host only: what each herd is doing
 var waters: Array[Vector3] = []
@@ -451,7 +457,8 @@ func pick_up() -> void:
 			downs.erase(d)
 			picked += 1
 			Sfx.flat("stance", -3.0)
-			Speech.now("You tag the %s.%s" % [d["label"], " %s more to find." % _tally(downs.size()) if not downs.is_empty() else ""])
+			var how := _tag_text(d)
+			Speech.now("You tag the %s.%s%s" % [d["label"], " " + how if how != "" else "", " %s more to find." % _tally(downs.size()) if not downs.is_empty() else ""])
 			return
 	if _seat_near(pos) and phase == "drive":
 		var seat := _nearest(seats)
@@ -747,22 +754,54 @@ func _connect(r: Rabbit, far: float, off: float, moving: bool) -> void:
 		bad *= 0.35            # already weak, so the next one usually finishes it
 	var what := "kill"
 	var run := 0.0
-	if randf() < bad:
+	var point := _off_mark + Vector2(randfn(0.0, 1.0), randfn(0.0, 1.0)) * (0.1 + 0.12 * far + (0.08 if moving else 0.0))
+	var skull := _view(b).y > -0.6 and point.distance_to(_seen_at("head", _view(b))) < 0.25
+	if skull and randf() > 0.6 * weak:
+		pass                   # a bullet in the brain drops it on the spot
+	elif randf() < bad:
 		what = "gut" if randf() < 0.45 else "leg"
 	elif randf() > clampf(0.42 + 0.35 * (_punch(b.kind) - _kinds()[b.kind]["tough"]) - bad * 0.4, 0.15, 0.8) and b.wound == "":
 		run = randf_range(18.0, 75.0) + 70.0 * bad      # hit well, but it goes some way before it drops
+	var place_ := "head" if skull and what == "kill" and run == 0.0 else _part_hit(what, run, point, _view(b), weak)
+	if what == "kill" and run == 0.0 and place_ in ["lungs", "lung", "spine"] and _part_hit(what, 1.0, point, _view(b), weak) == "liver" and point.x * signf(_view(b).x) < -0.3:
+		place_ = "liver"       # it never drops on the spot from one of those
+		run = randf_range(30.0, 90.0)
 	if online and not Net.host:
-		Net.send("ask", ["hit", [b.id, what, run]])
+		Net.send("ask", ["hit", [b.id, what, run, place_]])
 	else:
-		_resolve(b.id, what, run, _me)
+		_resolve(b.id, what, run, _me, place_)
+
+## How it stands, seen from here: x is 1 when it is side on facing right and -1 facing left, y is 1 when it faces you.
+func _view(b: Beast) -> Vector2:
+	var a := atan2(b.ground.x - pos.x, -(b.ground.z - pos.z))
+	return Vector2(sin(b.face - a), -cos(b.face - a))
+
+static func _seen_at(part: String, view: Vector2) -> Vector2:
+	return Vector2(BODY[part].x * view.x, BODY[part].y)
+
+## The part nearest to where the bullet went, out of those that fit what it did.
+static func _part_hit(what: String, run: float, point: Vector2, view: Vector2, weak: float) -> String:
+	var parts: Array = {"gut": ["stomach", "intestines"], "leg": ["front leg", "back leg", "shoulder"]}.get(what, ["heart", "lungs", "liver"] if run > 0.0 else ["heart", "lungs", "neck", "spine"])
+	if view.y > 0.8:
+		parts = parts.filter(func(p): return not p in ["spine", "back leg", "intestines"])
+	elif view.y < -0.8:
+		parts = parts.filter(func(p): return not p in ["front leg", "shoulder", "heart"])
+	var best: String = parts[0]
+	for p in parts:
+		if point.distance_to(_seen_at(p, view)) < point.distance_to(_seen_at(best, view)):
+			best = p
+	# From the side a strong bullet goes through both lungs. At an angle, or if it is too weak, only one.
+	return "lung" if best == "lungs" and (absf(view.x) < 0.6 or weak > 0.25) else best
 
 ## Only whoever runs the deer decides. who is 1 for the host, 2 for the guest.
-func _resolve(id: int, what: String, run: float, who: int) -> void:
+func _resolve(id: int, what: String, run: float, who: int, place_ := "") -> void:
 	var b := _bird(id) as Beast
 	if b == null or phase != "drive":
 		if who == 2 and online:
 			Net.send("refuse")
 		return
+	if place_ != "":
+		b.marks.append([who, place_])
 	if what == "kill":
 		_finish_off(b, run, who, false)
 		return
@@ -780,7 +819,7 @@ func _resolve(id: int, what: String, run: float, who: int) -> void:
 			else:
 				_flee(old, pos if who == _me else friend_pos)
 	if online:
-		Net.send("tell", ["wound", [b.id, what, who, b.herd, b.ground]])
+		Net.send("tell", ["wound", [b.id, what, who, b.herd, b.ground, b.marks]])
 	_hurt(b, what, who)
 	_make_patient(herds[b.herd], what)
 	_limp_off(herds[b.herd], pos if who == _me else friend_pos)
@@ -789,7 +828,7 @@ func _finish_off(b: Beast, run: float, who: int, faded: bool) -> void:
 	b.run = run
 	b.faded = faded
 	if online:
-		Net.send("tell", ["fell", [b.id, run, faded]])
+		Net.send("tell", ["fell", [b.id, run, faded, b.marks]])
 		_settle(b.id, who)
 	elif who == _me:
 		_kill(b)
@@ -905,10 +944,10 @@ func _scan_blood() -> bool:
 			last = false
 			break
 	Sfx.flat("scan_fresh", -6.0, 0.0, 0.72)
-	var text: String = {"lung": "Bright, frothy blood", "gut": "Dark blood", "leg": "Spots of blood"}[at[3]]
+	var text: String = {"lung": "Bright, frothy blood", "heart": "A lot of bright red blood", "liver": "Thick, deep red blood", "gut": "Dark blood", "leg": "Spots of blood"}[at[3]]
 	text += ", %s. " % _age_text(run_time - at[1])
 	if _asked.get("blood", -1) != id:
-		text += {"lung": "It was hit well, and cannot have gone far. ", "gut": "It is badly hurt, and will lie down if you give it time. ", "leg": "A leg wound, so it can still run. "}[at[3]]
+		text += {"lung": "It was hit well, and cannot have gone far. ", "heart": "It was hit well, and cannot have gone far. ", "liver": "It was hit well, and cannot have gone far. ", "gut": "It is badly hurt, and will lie down if you give it time. ", "leg": "A leg wound, so it can still run. "}[at[3]]
 	var where: Vector3 = next[0]
 	if last and _flat(where, pos) < 9.0:
 		if ended.get(id, "") == "healed":
@@ -994,6 +1033,34 @@ func _find(d: Dictionary) -> String:
 			one[1] = one[1].replace("Not found yet.", text)
 	return text
 
+static func _blood_of(marks: Array) -> String:
+	var last: String = marks[-1][1] if not marks.is_empty() else ""
+	return last if last in ["heart", "liver"] else "lung"
+
+func _mark_name(kind: String, part: String) -> String:
+	return "leg shot" if kind == "ostrich" and part.ends_with("leg") else MARKS[part]
+
+## Every bullet that hit it, in order. Only told when you tag it.
+func _shot_text(kind: String, marks: Array) -> String:
+	if marks.is_empty():
+		return ""
+	var shared := marks.any(func(m): return m[0] != _me)
+	var list := marks.map(func(m): return (Net.friend + "'s " if m[0] != _me else ("your " if shared else "")) + _mark_name(kind, m[1]))
+	if list.size() == 1:
+		return _first_big(list[0]) + "."
+	return "Hit %d times: %s." % [list.size(), ", then ".join(list)]
+
+## What you learn when you tag it, which is then kept with the kill.
+func _tag_text(d: Dictionary) -> String:
+	var text := _shot_text(d["kind"], d["marks"])
+	if d.has("told"):
+		return text
+	d["told"] = true
+	for one in kill_log:
+		if one[0] == d["id"] and text != "":
+			one[1] += " " + text
+	return text
+
 ## The deer your friend shot, or one that nobody is here to claim.
 func _falls(b: Rabbit) -> void:
 	_go_down(b as Beast, false)
@@ -1006,10 +1073,10 @@ func _go_down(b: Beast, mine: bool) -> void:
 	birds.erase(b)
 	_wounded.erase(b.id)
 	var way := Vector3(sin(b.id * 2.4), 0, cos(b.id * 2.4))
-	var d := {"pos": b.ground, "to": _down(_inside(b.ground + way * b.run)), "label": b.label, "mine": mine, "foot": 0.0, "id": b.id, "kind": b.kind, "kg": b.kg, "points": b.points, "known": false, "drip": 0.0, "stayed": b.run <= 0.0 and not b.faded, "faded": b.faded}
+	var d := {"pos": b.ground, "to": _down(_inside(b.ground + way * b.run)), "label": b.label, "mine": mine, "foot": 0.0, "id": b.id, "kind": b.kind, "kg": b.kg, "points": b.points, "known": false, "drip": 0.0, "stayed": b.run <= 0.0 and not b.faded, "faded": b.faded, "marks": b.marks, "blood": _blood_of(b.marks)}
 	dying.append(d)
 	if b.run > 0.0:
-		_spill(b.ground, b.id, "lung")
+		_spill(b.ground, b.id, d["blood"])
 	if not mine:
 		strikes.erase(b.id)
 		ended[b.id] = "found"           # not yours to look for
@@ -1058,7 +1125,7 @@ func _fall(dt: float) -> void:
 			Sfx.at("deer_run_" + _zone(d["pos"])["feet"], d["pos"], 2.0, 16.0)
 		if d["drip"] > 3.5:
 			d["drip"] = 0.0
-			_spill(d["pos"], d["id"], "lung")
+			_spill(d["pos"], d["id"], d["blood"])
 		if _flat(d["pos"], d["to"]) < 0.05:
 			dying.erase(d)
 			Sfx.at("deer_fall", d["pos"], 5.0, 18.0, _thud(d["kind"]))
@@ -1601,11 +1668,13 @@ func _on_told(what: String, args: Array) -> void:
 			if b:
 				b.run = args[1]
 				b.faded = args[2]
+				b.marks = args[3]
 		"wound":
 			var b := _bird(args[0]) as Beast
 			if b:
 				b.ground = args[4]
 				b.herd = args[3]
+				b.marks = args[5]
 				_hurt(b, args[1], args[2])
 		"healed":
 			var b := _bird(args[0]) as Beast
@@ -1623,7 +1692,7 @@ func _on_asked(what: String, args: Array) -> void:
 				_hear_call(friend_pos, c["kind"], 2)
 	elif what == "hit":
 		if Net.host and phase == "drive":
-			_resolve(args[0], args[1], args[2], 2)
+			_resolve(args[0], args[1], args[2], 2, args[3] if BODY.has(args[3]) or args[3] == "lung" else "")
 	else:
 		super(what, args)
 
@@ -1652,6 +1721,7 @@ func _end_drive() -> void:
 	for d in downs + dying:
 		if d["mine"]:
 			_find(d)
+			_tag_text(d)
 	for b in birds:
 		_quiet(b as Rabbit)
 	birds.clear()
@@ -1683,6 +1753,15 @@ func where_am_i() -> void:
 	Speech.now("%s, %s%s, on %s.%s Rifle %s. The wind is blowing %s." % [_place()["name"], POSTURE[stance], ", hidden" if _hid and stance != SIT else "", ground, lie,
 		"level" if absf(pitch) < 1.0 else "%d degrees %s" % [roundi(absf(pitch)), "up" if pitch > 0.0 else "down"], _wind_side()])
 
+## Side on is best, because the bullet goes through both lungs.
+func _stands(b: Beast) -> String:
+	var v := _view(b)
+	if absf(v.x) > 0.8:
+		return " Side on, facing %s." % ("right" if v.x > 0.0 else "left")
+	if absf(v.x) < 0.4:
+		return " Facing you." if v.y > 0.0 else " Facing away from you."
+	return " Half turned %s you, facing %s." % ["towards" if v.y > 0.0 else "away from", "right" if v.x > 0.0 else "left"]
+
 ## V describes deer you can see. One you can only hear is just a noise in the trees.
 func call_bird() -> void:
 	var near: Beast = null
@@ -1695,7 +1774,7 @@ func call_bird() -> void:
 			heard = b
 	if near:
 		var watching := near.state == "alert" and absf(wrapf(atan2(pos.x - near.ground.x, -(pos.z - near.ground.z)) - near.face, -PI, PI)) < 0.7
-		var more := " It is looking straight at you." if watching else ""
+		var more := " It is looking straight at you." if watching else _stands(near)
 		if near.wound != "":
 			more += " It is wounded."
 		more += _look_over(near)

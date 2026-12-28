@@ -67,6 +67,7 @@ var _tune: Dictionary
 var _sort_in := 0.0
 var _noise := 0.0
 var _people: Array[Dictionary] = []     # everybody the rabbits may notice
+var _off_mark := Vector2.ZERO            # how far right and high the bullet was, where 1 is the edge of the mark
 var _claims := {}                       # how each shot rabbit was hit, until the host agrees
 var _creep_wait := 0.0
 var _mag_cues: Array = []
@@ -551,6 +552,8 @@ func _strike(s: Dictionary) -> void:
 	chance *= 1.0 - 0.7 * smoothstep(reach * 0.75, reach * 1.1, to.length())
 	if randf() < chance:
 		_claims[b.id] = [roundi(to.length()), s["flying"]]
+		var d: Vector3 = s["dir"]
+		_off_mark = Vector2(rad_to_deg(wrapf(atan2(d.x, -d.z) - atan2(to.x, -to.z), -PI, PI)), rad_to_deg(asin(clampf(d.normalized().y, -1, 1)) - asin(clampf(to.normalized().y, -1, 1)))) / tol
 		_connect(b, to.length() / reach, err / tol, s["flying"])
 		return
 	_dust(s)

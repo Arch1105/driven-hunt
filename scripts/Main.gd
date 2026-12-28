@@ -25,6 +25,7 @@ const HELP := [
 	"A deer does not always drop where it stood. If it leaps forward and runs, you hit it well, and it will fall before long. If it hunches its back or stumbles, it is only wounded. Press N to walk to where you hit it, then G to find the blood, and keep pressing N to follow the trail.",
 	"Bright, frothy blood means it is as good as dead. Dark blood means it is badly hurt. It will lie down and die if you leave it a few minutes, but it runs again if you push it. Spots of blood mean a leg wound. That deer can still get away, so creep after it and finish it off. A second shot nearly always does it. The bleeding stops in the end, and then it has escaped.",
 	"Steady shots at a deer standing still, well inside your rifle's reach, nearly always kill cleanly. Long shots, running deer, and small rifles on big deer leave more of them wounded. Q takes you back to the last one you hit. Walk up to it and press E to tag it.",
+	"When you tag a deer or a safari animal, you are told where every bullet hit it. V tells you which way it is standing. Side on is best, because a bullet in the middle of the chest goes through both lungs. The heart is a little lower and towards the front legs. The liver, stomach and intestines are behind the chest, and the head and neck are forward and higher. The clicks lead you to the middle of the chest. You can aim forward and higher for the head, but it is a small mark, and you may only wound it.",
 	"Every deer has its own weight, and the males have their own number of antler points. V tells you how big one looks before you shoot, and counts the points if you are close enough. When you find it you are told its weight and points, and any new record. Deer records in the main menu keeps your best of each kind.",
 	"There are eleven kinds of deer, in eight places. Elk and moose are enormous, and need a powerful rifle and a close shot. Your calls change with the place, so J only goes through the ones that work there.",
 	"The African safari is one huge map, four kilometres across, and it is always the same, so you can learn it. The savanna is in the middle. The Sahara desert and an oasis are to the north, rocky mountains to the north east, a salt lake to the north west, acacia bush to the east, the river delta to the west, rainforest to the south west, and green pastures to the south. You are told when you come into new country.",
@@ -40,6 +41,8 @@ const HELP := [
 	"Online, you each use the gun and ammunition you picked in the main menu, and you hear each other's guns. A small gun swings faster but needs better aim and does not reach as far. For duck and rabbits you choose 3, 5 or 10 minutes, or no time limit. Pheasants are a full day of six drives.",
 	"Stalking deer together lasts 3, 5, 10, 20 or 30 minutes. You start a long way apart, and may end up after the same deer. You hear each other's shots and deer calls, so not every roar is a stag. You both see the same blood, and whoever finishes a wounded deer gets it. You are only told where your friend is if you can see them.",
 	"On safari together you both start at the savanna camp, each with your own ATV if you have one, and hear each other's engines. It lasts from 5 to 60 minutes.",
+	"The online safari is won on points, not on how many you shoot. Every animal has a value, and the rare and dangerous ones have the highest. The heavier it is and the longer its horns or tusks, compared with the biggest of its kind, the more is added. An animal without horns gets more for its weight instead. Together, a giant can be worth more than double.",
+	"Then your shot adds to that: half as much again for the head, 40 percent for the heart, 35 for the neck, 30 for both lungs, 25 for the spine, 15 for one lung and 5 for the liver. If it took more than one hit, the shot adds only half of that. You hear how the points were made up when you tag it, and T tells you who is winning.",
 	"Hunting rabbits together, you can go anywhere. The rabbits notice both of you, so your friend's noise can spoil your shot. C says where your friend is. The rifle will not fire if your friend is in front of it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
 	"If you miss hearing about a kill, press comma. It tells you the newest kill, and pressing it again goes back through the older ones. Full stop goes forward again. This works in every mode, and online it has your friend's kills as well as yours. For deer and safari animals it also tells you the size, once you have found them.",
@@ -53,13 +56,14 @@ const MODES := ["Pheasant shoot", "Duck flighting", "Rabbit hunting", "Deer stal
 const MENU_SOUND := ["amb_field", "amb_wind"]
 
 # Main menu places
-enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_DEER, M_SAFARI, M_STORE, M_RECORDS, M_BIG, M_ONLINE, M_SETTINGS, M_HELP, M_UPDATE, M_EXIT}
+enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_DEER, M_SAFARI, M_STORE, M_RECORDS, M_BIG, M_ONLINE, M_SETTINGS, M_HELP, M_CHANGES, M_UPDATE, M_EXIT}
 
 var screen := ""
 var items: Array = []
 var index := 0
 var game: Match
 var last_setup := {}          # what was being shot, for starting again
+var _version_at := 0          # the version being read in the change log
 var _pending := []            # the friend has already chosen the next one
 var _gun_at := 0              # the gun being looked at in the gun menus
 var _site := 0
@@ -114,7 +118,7 @@ func _ready() -> void:
 	if not OS.has_feature("editor"):
 		Updater.check()
 	await get_tree().create_timer(0.6).timeout
-	_main_menu(("Updated to version %s. " % Updater.version if updated else "") + _update_news() + "Welcome to Driven Hunt. Use the up and down arrows, and Enter to choose. ")
+	_main_menu(("Updated to version %s. Choose Change log near the bottom of this menu to hear what is new. " % Updater.version if updated else "") + _update_news() + "Welcome to Driven Hunt. Use the up and down arrows, and Enter to choose. ")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -140,7 +144,7 @@ func _draw_menu() -> void:
 	_body.text = t
 
 func _main_menu(intro := "", at := 0) -> void:
-	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Deer stalking", "African big game safari", "Store", "Deer records", "Safari records", "Play online with a friend", "Settings", "How to play", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
+	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Deer stalking", "African big game safari", "Store", "Deer records", "Safari records", "Play online with a friend", "Settings", "How to play", "Change log", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
 
 enum {S_LEVEL, S_GUIDE, S_CLICKS, S_REACH, S_BACK, S_GAME, S_TEST, S_NAME, S_DONE}
 
@@ -204,7 +208,8 @@ func _choose() -> void:
 					else:
 						_online()
 				M_SETTINGS: _settings(0, "Settings. Left and right arrows change a setting. ")
-				M_HELP: _show("help", "How to play", HELP, "How to play. Up and down arrows move through it, Escape goes back. ")
+				M_HELP: _show("help", "How to play", HELP + [Safari.points_help()], "How to play. Up and down arrows move through it, Escape goes back. ")
+				M_CHANGES: _changes()
 				M_UPDATE: _check_updates()
 				M_EXIT:
 					Speech.now("Goodbye.")
@@ -291,7 +296,8 @@ func _choose() -> void:
 				_headphone_test()
 			else:
 				_change(1)
-		"help", "records", "big": _move(1)
+		"help", "records", "big", "version": _move(1)
+		"changes": _version(index)
 		"checking": _back()
 		"offer":
 			if index == 0:
@@ -364,6 +370,8 @@ func _back() -> void:
 			_main_menu()
 		"settings": _main_menu("", M_SETTINGS)
 		"help": _main_menu("", M_HELP)
+		"changes": _main_menu("", M_CHANGES)
+		"version": _changes(_version_at)
 		"records": _main_menu("", M_RECORDS)
 		"big": _main_menu("", M_BIG)
 		"store": _main_menu("", M_STORE)
@@ -423,6 +431,15 @@ func _fields(at := -1) -> void:
 	for p in Rabbits.PLACES:
 		list.append("%s. %s" % [p["name"], p["about"]])
 	_show("fields", "Rabbit stalking", list, "Rabbit stalking. Choose where to go. ", _field if at < 0 else at)
+
+## What was new in each version. The newest is first.
+func _changes(at := -1) -> void:
+	_show("changes", "Change log", Changes.versions(), "Change log. Newest first. Press Enter on a version to hear what was new in it, or Escape to go back. " if at < 0 else "", maxi(at, 0))
+
+func _version(which: int) -> void:
+	_version_at = which
+	var v: Array = Changes.LIST[which]
+	_show("version", "Version " + v[0], v[2], "Version %s. Up and down arrows move through it, Escape goes back. " % v[0])
 
 ## The biggest of each kind you have shot, alone or online.
 func _records() -> void:
@@ -849,6 +866,12 @@ func _finish(s: Dictionary) -> void:
 		if s["friend_gun"] != "":
 			list.push_front("%s used the %s" % [s["friend"], s["friend_gun"]])
 		list.push_front("%s shot: %d, with %d shots" % [s["friend"], s["friend_hits"], s["friend_shots"]])
+		if safari:
+			for who in [[s["friend"], s["friend_top"]], ["", s["top"]]]:
+				if who[1][0] > 0:
+					list.push_front("%s best animal: %s, %d points" % ["Your" if who[0] == "" else who[0] + "'s", who[1][1], who[1][0]])
+			list.push_front("%s's points: %d" % [s["friend"], s["friend_points"]])
+			list.push_front("Your points: %d" % s["points"])
 	var flight: bool = s.get("mode", "") == "flight"
 	if flight:
 		list.append("The other %d guns shot: %d" % [s["guns"], s["others"]])
@@ -874,7 +897,14 @@ func _finish(s: Dictionary) -> void:
 	if s["low"] > 0:
 		list.append(("Shots with no ground behind them: %d" if rifle else "Dangerous low shots: %d") % s["low"])
 	var intro := "The flight is over. " if flight else ("You head home. " if rifle else "The day is over. ")
-	if s["online"]:
+	if s["online"] and safari:
+		if s["points"] == s["friend_points"]:
+			intro += "It is a draw, %d points each. " % s["points"]
+		elif s["points"] > s["friend_points"]:
+			intro += "You win, %d points to %d. " % [s["points"], s["friend_points"]]
+		else:
+			intro += "%s wins, %d points to %d. " % [s["friend"], s["friend_points"], s["points"]]
+	elif s["online"]:
 		if s["hits"] == s["friend_hits"]:
 			intro += "It is a draw, %s each. " % how_many.call(s["hits"])
 		elif s["hits"] > s["friend_hits"]:

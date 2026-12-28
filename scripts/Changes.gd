@@ -1,0 +1,51 @@
+class_name Changes
+## The change log in the main menu, newest first. Add a version here before every release.
+
+const LIST := [
+	["1.9.0", "28 December 2026", [
+		"This change log, in the main menu.",
+		"When you tag a deer or a safari animal, you are told where your bullet hit it: head, neck, spine, heart, both lungs, one lung, liver, stomach, intestines, shoulder or leg.",
+		"V now tells you which way a deer or a safari animal is standing, so you can wait for it to turn side on.",
+		"The online safari is now played for points. Rare animals, heavy animals, long horns and tusks, and well placed shots all score more. How to play explains the points.",
+		"Heart and liver shots leave their own kind of blood.",
+		"Both players need this version to play online together."]],
+	["1.8.1", "28 December 2026", [
+		"Comma and full stop go back and forward through the kills in every mode, with your friend's kills as well as yours online.",
+		"On safari, C now says whether your rifle is level, up or down."]],
+	["1.8.0", "28 December 2026", [
+		"New mode: African big game safari, alone or online, with twenty three kinds of animal on one huge map with nine kinds of country.",
+		"Dangerous animals can charge you.",
+		"New Store, with a free ATV and petrol cans.",
+		"Three new big rifles, and solid bullets for the thickest animals."]],
+	["1.7.0", "28 December 2026", [
+		"Every deer has its own weight and antler points, with records to beat.",
+		"Wounded deer run off and leave a blood trail you can follow.",
+		"Six new kinds of deer: elk, moose, white-tailed deer, mule deer, chital and sambar.",
+		"Three new places: the Rocky Mountains, a northern lake forest and the Australian bush."]],
+	["1.6.0", "28 December 2026", [
+		"New mode: deer stalking, alone or with a friend, with tracks to follow, deer calls, high seats, feeders and water.",
+		"Eleven stalking rifles.",
+		"Rabbits come out of different warrens a few at a time, with quiet spells in between."]],
+	["1.5.0", "27 December 2026", [
+		"Duck flighting and rabbit hunting can be played online.",
+		"Your chosen gun and ammunition matter online, and you hear each other's guns.",
+		"Nine more shotguns and eight more rifles, each with its own sound.",
+		"You can stay connected and shoot again without a new code."]],
+	["1.4.0", "27 December 2026", [
+		"New mode: rabbit stalking, with seven rifles, at four places.",
+		"Every pheasant drive and every duck flighting place has its own sounds.",
+		"Pheasant drives last three minutes.",
+		"New settings for how loud the aim clicks are, and how far away they start."]],
+	["1.3.0", "27 December 2026", [
+		"New mode: duck flighting, with eight kinds of duck and four kinds of geese.",
+		"New Choose your gun menu, with seven shotguns and fourteen cartridges."]],
+	["1.2.1", "26 December 2026", [
+		"The game tells you when it opens if a new version is ready."]],
+	["1.2.0", "26 December 2026", [
+		"The birds flush at random, like real ones.",
+		"Online play with a friend on the same network.",
+		"Check for updates in the main menu."]],
+]
+
+static func versions() -> Array:
+	return LIST.map(func(v): return "Version %s, %s" % [v[0], v[1]])

@@ -45,7 +45,7 @@ func _ready() -> void:
 		m.screen = "code"; m._typed = Net.my_code(); m._typed_done()
 func finish() -> void:
 	var f := FileAccess.open(file, FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
-	if marks != "": print("DUO %s %s%s" % [who, marks, extra])
+	if marks != "": print("DUO %s %s%s" % [who, marks, extra + extra2])
 	print("DUO %s heard friend's shots: %s" % [who, heard]); Net.close(); get_tree().quit()
 func pick(i: int) -> void:
 	m.index = i; m._choose()
@@ -74,6 +74,7 @@ func _process(d: float) -> void:
 	if g != seen_game:
 		seen_game = g; last_mark = 0; Engine.time_scale = speed; Engine.max_fps = 120
 		if modes[rounds] == "pheasant": g.drive_seconds = 25.0
+	if g is Safari: extra2 = " | points %d to %d, sums %s" % [g.points, g.friend_points, "ok" if g.top[0] <= g.points else "BAD"]
 	kills = g.kill_log; score = [g.hits, g.friend_hits]
 	g.aim_in = Vector2.ZERO
 	if g is Deer and g.phase == "drive": _stalk(g)
@@ -84,7 +85,7 @@ func _process(d: float) -> void:
 	elif g.phase == "drive":
 		if special == "leave" and who == "host" and g.run_time > 40.0: print("host leaves"); Net.close(); get_tree().quit(); m = null; return
 		if special == "finish" and who == "join" and g.run_time > 60.0 and not acted: acted = true; g.pack_up_both()
-		if special == "leave" and g.run_time > 100.0: g.pack_up()
+		if special == "leave" and g.run_time > 220.0: g.pack_up()
 		var mark := int(g.run_time / 5.0)
 		if mark > last_mark:
 			last_mark = mark
@@ -118,6 +119,7 @@ func _drive_about(g: Safari) -> bool:
 	if g.stance == Rabbits.RIDE: g._walk_to = null; g.atv(); return true
 	return false
 var extra := ""
+var extra2 := ""
 
 ## Follow tracks towards deer, and blow the call now and then.
 func _stalk(g: Deer) -> void:

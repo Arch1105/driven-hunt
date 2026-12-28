@@ -37,14 +37,14 @@ func _ready() -> void:
 	g.pitch = 7.0; await hear("rifle up", KEY_C, "Rifle 7 degrees up"); g.pitch = -4.0; await hear("rifle down", KEY_C, "Rifle 4 degrees down"); g.pitch = 0.0; await hear("rifle level", KEY_C, "Rifle level")
 	await tap(JOY_BUTTON_LEFT_SHOULDER); expect("controller gets on", g.stance == Rabbits.RIDE); await tap(JOY_BUTTON_DPAD_UP); expect("controller camps", "camp, " in Speech.last); await tap(JOY_BUTTON_LEFT_SHOULDER); expect("controller gets off", g.stance == Rabbits.STAND)
 	await hear("water", KEY_U, "metres"); await hear("salt lick", KEY_O, "alt lick, "); await hear("lookout", KEY_H, "ookout, "); await hear("cover", KEY_F, "metres"); await hear("next call", KEY_J, "."); await key(KEY_K); expect("call blown", g._call_wait > 0.0)
-	g.pos = g._down(g._nearest(g.seats)); await hear("up the lookout", KEY_E, "climb into the lookout"); await get_tree().create_timer(2.1).timeout; await key(KEY_E); await get_tree().create_timer(1.8).timeout
+	g.pos = g._down(g._nearest(g.seats)); await key(KEY_E); expect("up the lookout", Speech.log_lines.slice(-4).any(func(l): return "climb into the lookout" in l)); await get_tree().create_timer(2.1).timeout; await key(KEY_E); await get_tree().create_timer(1.8).timeout
 	# Shoot an elephant.
 	for o in g.birds.duplicate(): g._quiet(o); g.birds.erase(o)
 	g.herds.clear(); g.asleep.clear(); g._newcomers.clear(); g._mercy = {1: 9999.0, 2: 9999.0}
 	g._new_herd("elephant", g.pos + Vector3(0, 0, -45), false); var b = g.birds[0]
 	for o in g.birds.duplicate(): if o != b: g.birds.erase(o)
 	g.herds[b.herd]["pause"] = 60.0; await key(KEY_X); await get_tree().create_timer(0.5).timeout
-	await hear("V sizes it up", KEY_V, "tusks")
+	await hear("V sizes it up", KEY_V, "tusks"); expect("which way it stands", "facing" in Speech.last.to_lower() or "looking straight" in Speech.last); print("   ", Speech.last)
 	for i in 5:
 		if b.shot: break
 		b.fear = 0.0; var d2 = b.pos - g.muzzle(); g.yaw = rad_to_deg(atan2(d2.x, -d2.z)); g.pitch = rad_to_deg(atan2(d2.y, Vector2(d2.x, d2.z).length()))

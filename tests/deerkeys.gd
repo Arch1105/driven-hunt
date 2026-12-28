@@ -32,7 +32,7 @@ func _ready() -> void:
 	await hear("next call", KEY_J, ", for "); await key(KEY_K); expect("call blown", g._call_wait > 0.0)
 	await hear("where am I", KEY_C, "wind is blowing"); await key(KEY_V); expect("V answers", "eer" in Speech.last or "sight" in Speech.last or "metres" in Speech.last)
 	await hear("no deer down", KEY_Q, "no deer lying"); await hear("nothing to tag", KEY_E, "Nothing here")
-	g.pos = g._down(g._nearest(g.seats)); await key(KEY_E); expect("in the seat", g.stance == Rabbits.SIT and "climb into" in Speech.last)
+	g.pos = g._down(g._nearest(g.seats)); await key(KEY_E); expect("in the seat", g.stance == Rabbits.SIT and Speech.log_lines.slice(-4).any(func(l): return "climb into" in l))
 	await hear("no scanning up there", KEY_G, "cannot scan"); await get_tree().create_timer(2.1).timeout
 	p = g.pos; await key(KEY_W, 0.4); expect("cannot walk in the seat", g.pos.distance_to(p) < 0.1)
 	await key(KEY_E); expect("climbs down", g.stance == Rabbits.STAND); await get_tree().create_timer(1.8).timeout
