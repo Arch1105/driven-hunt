@@ -16,11 +16,14 @@ var heard := {}
 var file := ""
 var idle := 0.0
 var near := 0.0
+var ground := 2
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	who = a[0]; Net.port = int(a[1]); modes = a[2].split(","); minutes = int(a[3]); file = a[6]
 	if a.size() > 7: speed = float(a[7])
 	if a.size() > 8: special = a[8]
+	if a.size() > 9: ground = int(a[9])
+	Config.best_deer = 99999
 	seed(11 if who == "host" else 77)
 	Config.last_version = Updater.version
 	Config.player_name = "Harry" if who == "host" else "Gina"
@@ -44,11 +47,12 @@ func pick(i: int) -> void:
 func _process(d: float) -> void:
 	if m == null: return
 	match m.screen:
-		"modes": pick({"pheasant": 0, "flight": 1, "rabbits": 2}[modes[rounds]])
+		"modes": pick({"pheasant": 0, "flight": 1, "rabbits": 2, "deer": 3}[modes[rounds]])
 		"pegs": pick(4)
 		"sites": pick(1)
 		"others": pick(2)
 		"fields": pick(3)
+		"grounds": pick(ground)
 		"times": pick(minutes)
 		"results":
 			Engine.time_scale = 1.0
@@ -65,6 +69,7 @@ func _process(d: float) -> void:
 		seen_game = g; last_mark = 0; Engine.time_scale = speed; Engine.max_fps = 120
 		if modes[rounds] == "pheasant": g.drive_seconds = 25.0
 	g.aim_in = Vector2.ZERO
+	if g is Deer and g.phase == "drive": _stalk(g)
 	if g.phase == "walk" and not g is Rabbits:
 		if not g._at_peg: g.go_to_peg()
 		elif not g._me_ready: g.start_or_continue()
@@ -79,11 +84,22 @@ func _process(d: float) -> void:
 			var row := {}
 			for b in g.birds: row[str(b.id)] = [b.pos.x, b.pos.y, b.pos.z, b.get("state") if "state" in b else ""]
 			out.append([rounds, g.drive, g.run_time, row])
-		if g is Rabbits and g.stance != Rabbits.LIE and g.run_time > 2.0: g.set_stance(Rabbits.LIE)
+		if g is Rabbits and not g is Deer and g.stance != Rabbits.LIE and g.run_time > 2.0: g.set_stance(Rabbits.LIE)
 		var b = g.best_target()
-		if g is Rabbits and b == null: g.go_to_peg()
+		if g is Rabbits and not g is Deer and b == null: g.go_to_peg()
 		if g.loaded() == 0: g.start_reload()
 		if b and randf() < 0.1:
 			var d2 = g.lead_point(b) - g.muzzle()
 			g.yaw = rad_to_deg(atan2(d2.x, -d2.z)); g.pitch = rad_to_deg(atan2(d2.y, Vector2(d2.x, d2.z).length()))
 			if randf() < 0.3: g.fire(0 if g.gun["type"] != "sxs" or g.chamber[0] else 1)
+
+## Follow tracks towards deer, and blow the call now and then.
+func _stalk(g: Deer) -> void:
+	if g.best_target():
+		if g.stance == Rabbits.STAND: g.kneel()
+	elif g.stance != Rabbits.STAND: g.set_stance(Rabbits.STAND)
+	elif g._walk_to == null:
+		g.scan()
+		if g._asked.is_empty() or Speech.last.begins_with("No tracks") or "stops here" in Speech.last: g.find_feeder()
+		g.go_to_peg()
+	if randf() < 0.002: g.use_call()

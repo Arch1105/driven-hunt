@@ -2,7 +2,7 @@ extends Node
 ## Drives the real menus and game with key events only.
 var m
 var bad := 0
-const KEEP := ["difficulty", "gun", "load_id", "rifle", "rifle_load", "click_volume", "click_range", "ambience", "effects", "aim_guide", "best", "best_flight", "best_rabbits"]
+const KEEP := ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "click_volume", "click_range", "ambience", "effects", "aim_guide", "best", "best_flight", "best_rabbits", "best_deer"]
 func key(k: Key, hold := 0.0) -> void:
 	for down in [true, false]:
 		var e := InputEventKey.new()
@@ -28,7 +28,7 @@ func _ready() -> void:
 	m = load("res://Main.tscn").instantiate()
 	add_child(m)
 	await get_tree().create_timer(0.9).timeout
-	expect("main menu spoken", "Choose your gun" in Speech.last and "1 of 9" in Speech.last)
+	expect("main menu spoken", "Choose your gun" in Speech.last and "1 of 10" in Speech.last)
 	await key(KEY_ENTER); expect("shotgun or rifle", m.screen == "kinds" and "Shotgun" in Speech.last)
 	await key(KEY_ENTER); expect("gun menu", m.screen == "guns" and "Silver Pigeon" in Speech.last)
 	await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_ENTER); expect("cartridge menu", m.screen == "loads" and "32 gram" in Speech.last)
@@ -50,9 +50,13 @@ func _ready() -> void:
 	expect("barley background", Sfx._amb_now == ["amb_barley"])
 	await key(KEY_F); expect("where warrens are", "Warren" in Speech.last and "metres" in Speech.last)
 	await key(KEY_N); expect("creep in", "You creep round" in Speech.last and m.game.stance == 1)
+	await key(KEY_H); expect("H finds a hide", "all barley" in Speech.last and "metres" in Speech.last)
+	await key(KEY_H); expect("H again faces it", "Facing the tall barley" in Speech.last)
 	await key(KEY_C); expect("wind told", "The wind is blowing" in Speech.last)
 	await key(KEY_Z); expect("lie down", m.game.stance == 2); await key(KEY_X); expect("kneel", m.game.stance == 1); await key(KEY_B); expect("B goes on to lying", m.game.stance == 2)
 	await key(KEY_ENTER); expect("hold breath", m.game._holding and Speech.last == "Holding.")
+	if m.game.birds.is_empty(): m.game._come_up(m.game.warrens[0], false)
+	var r = m.game.birds[0]; r.ground = m.game.pos + Vector3(0, 0, -30); r.pos = r.ground; r.state = "sit"; r.wait = 9.0
 	await key(KEY_V); expect("describes rabbit", "Rabbit" in Speech.last and "metres" in Speech.last)
 	await key(KEY_T); expect("evening clock", "light left" in Speech.last)
 	await key(KEY_SPACE); expect("rifle fires", m.game.shots == 1 and m.game.loaded() == 4)
@@ -113,7 +117,7 @@ func _ready() -> void:
 	m.game.drive = 5; m.game.phase = "final"; await key(KEY_ENTER); await get_tree().create_timer(0.2).timeout
 	expect("end of day results", m.screen == "results" and m.game == null)
 	await key(KEY_ENTER); expect("back to main menu", m.screen == "main")
-	for i in 4: await key(KEY_DOWN)
+	for i in 5: await key(KEY_DOWN)
 	await key(KEY_ENTER); expect("asks for name", "Type your name" in Speech.last)
 	for ch in "Jo": await letter(ch)
 	expect("name read back", Speech.last == "Jo")

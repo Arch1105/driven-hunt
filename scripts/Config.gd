@@ -9,6 +9,8 @@ var gun := 0
 var load_id := "30-6"
 var rifle := 0
 var rifle_load := "22-sub"
+var deer_rifle := 0
+var deer_load := "308-150"
 var aim_guide := true
 var click_volume := 6      # 1 to 10
 var click_range := 0       # 0 is only in range, then 15 metres further for each step
@@ -17,6 +19,7 @@ var effects := 10
 var best := 0
 var best_flight := 0
 var best_rabbits := 0
+var best_deer := 0
 var player_name := ""
 var last_version := ""
 
@@ -34,6 +37,10 @@ func _ready() -> void:
 	rifle_load = str(c.get_value("s", "rifle_load", rifle_load))
 	if not Rifles.fits(rifle, rifle_load):
 		rifle_load = Rifles.LIST[rifle]["load"]
+	deer_rifle = clampi(int(c.get_value("s", "deer_rifle", deer_rifle)), 0, DeerRifles.LIST.size() - 1)
+	deer_load = str(c.get_value("s", "deer_load", deer_load))
+	if not DeerRifles.fits(deer_rifle, deer_load):
+		deer_load = DeerRifles.LIST[deer_rifle]["load"]
 	click_volume = clampi(int(c.get_value("s", "click_volume", click_volume)), 1, 10)
 	click_range = clampi(int(c.get_value("s", "click_range", click_range)), 0, 10)
 	ambience = clampi(int(c.get_value("s", "ambience", ambience)), 0, 10)
@@ -41,11 +48,12 @@ func _ready() -> void:
 	best = int(c.get_value("s", "best", 0))
 	best_flight = int(c.get_value("s", "best_flight", 0))
 	best_rabbits = int(c.get_value("s", "best_rabbits", 0))
+	best_deer = int(c.get_value("s", "best_deer", 0))
 	last_version = str(c.get_value("s", "last_version", ""))
 	player_name = str(c.get_value("s", "player_name", ""))
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "player_name", "last_version"]:
+	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "best_deer", "player_name", "last_version"]:
 		c.set_value("s", k, get(k))
 	c.save(PATH)

@@ -458,6 +458,10 @@ func _range(_b: Bird) -> float:
 func _coming(b: Bird) -> bool:
 	return not b.shot and b.pos.distance_to(muzzle()) < _range(b) + Config.click_range * 15.0 and elevation(b) > 2.5
 
+## How close the aim must be, in degrees.
+func _tol(_b: Bird) -> float:
+	return level["tol"]
+
 func elevation(b: Bird) -> float:
 	var d := b.pos - muzzle()
 	return rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length()))
@@ -501,7 +505,7 @@ func _aim_guide(dt: float) -> void:
 		_guide = 0.1
 		return
 	var e := error_to(b)
-	var tol: float = level["tol"]
+	var tol := _tol(b)
 	var ready := in_reach(b)
 	if e < tol * 0.75:
 		# The double click means shoot. A quick dull click means on it, but wait.
@@ -1280,7 +1284,7 @@ func pack_up_both() -> void:
 		Net.send("ask", ["pack_up", []])
 
 func _on_friend_moved(to: Vector3, their_time: float, posture: int, noise: float) -> void:
-	friend_posture = clampi(posture, 0, 2)
+	friend_posture = clampi(posture, 0, 3)
 	friend_noise = noise
 	_friend_step += to.distance_to(friend_pos)
 	friend_pos = to

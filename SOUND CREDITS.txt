@@ -98,3 +98,32 @@ MORE SHOTGUNS AND RIFLES
 Each has its own recording of a real gun or an archive gun effect, standing in for the exact model named in the game.
 From the SSE Library, Red Library and Gold Tape archives, archive.org, CC0. Some were filtered to sound like a rifle with a sound moderator.
 Pump action shotgun shots - Carmelomike (freesound 255215), Creative Commons Attribution
+
+DEER STALKING
+Deer, birds and squirrels, from inaturalist.org, Creative Commons Attribution 4.0 (sound numbers after each name):
+  Andrew Skotnicki - red deer 548017
+  Alexis Tinker-Tsavalas - fallow deer 1244655
+  Christoph Moning - roe deer 549241, capercaillie 198125
+  Cristobal Jimenez - roe deer 636008
+  Ollie Davis - roe deer 1657637
+  Maxim Shashkov - sika deer 50367
+  Oscar Dove - sika deer 2086431
+  古國順 - muntjac 1515600, 1884310, 2095938
+  Daniel Castañal García - black woodpecker 1603291
+  Brenda Black - black woodpecker 870400
+  Jono - red grouse 1088004
+  Stuart Fisher - ring ouzel 180446
+  Slaven Kljucanin - red squirrel 1741686
+The same place, free of copyright (CC0): roe deer 220844, muntjac 276077, golden eagle 2063766 and 2063767, ring ouzel 284059, coal tit 1295146
+Places, from Radio Aporee on archive.org, public domain:
+  Morasko nature reserve, autumn in the forest - maciej janasik (aporee_41249_47065, aporee_41252_47068)
+  Pine forest in the wind - Bojan Marusic (aporee_51715_59066)
+  Ulflingen, conifer forest, trees in the wind - Frank Schulte (aporee_14433_16800)
+  Rut (Far Below), Stob a' Choire Odhair - simon.opit (aporee_66833_77309)
+  Sound of Wind on top of the Canigou Mountain - David Lagarde (aporee_65562_75723)
+  Alpine Stream 1 - htuggle (aporee_65016_75099)
+  Great reed warbler, dawn chorus on the wetland - Tomáš Šenkyřík
+  Reeds at Snape Maltings - David Pitt (aporee_67010_77536)
+Deer footsteps, running, falling, feeding and drinking, the feeder, scanner, ladder and roe call are built from recordings in the
+Red Library, SSE Library and Gold Tape archives, archive.org, CC0, and Vincent Duseigne's rabbit recordings listed above.
+Stalking rifles are archive recordings from the same places, standing in for the exact model named in the game.
