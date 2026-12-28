@@ -65,6 +65,7 @@ func _process(d: float) -> void:
 			if idle > 0.6:
 				idle = 0.0; rounds += 1
 				print("KILLS %s %d logged, score %s, %s; last: %s" % [who, kills.size(), score, "right" if kills.size() == score[0] + score[1] else "WRONG", kills.slice(-3).map(func(k): return k[1])])
+				print("SHOT NOTES ", shot_notes.size(), " ", shot_notes.slice(-4).map(func(k): return k[1]))
 				print("DUO %s results: %s" % [who, m.items]); print("   ", Speech.last.left(330))
 				if rounds >= modes.size(): m = null; get_tree().create_timer(0.8).timeout.connect(finish); return
 				pick(0)
@@ -74,8 +75,8 @@ func _process(d: float) -> void:
 	if g != seen_game:
 		seen_game = g; last_mark = 0; Engine.time_scale = speed; Engine.max_fps = 120
 		if modes[rounds] == "pheasant": g.drive_seconds = 25.0
-	if g is Safari: extra2 = " | points %d to %d, sums %s" % [g.points, g.friend_points, "ok" if g.top[0] <= g.points else "BAD"]
-	kills = g.kill_log; score = [g.hits, g.friend_hits]
+	if g is Deer: extra2 = " | points %d to %d, sums %s" % [g.points, g.friend_points, "ok" if g.top[0] <= g.points else "BAD"]
+	kills = g.kill_log.filter(func(k): return k[0] != Match.JUST_A_SHOT); shot_notes = g.kill_log.filter(func(k): return k[0] == Match.JUST_A_SHOT); score = [g.hits, g.friend_hits]
 	g.aim_in = Vector2.ZERO
 	if g is Deer and g.phase == "drive": _stalk(g)
 	if g.phase == "walk" and not g is Rabbits:
@@ -119,6 +120,7 @@ func _drive_about(g: Safari) -> bool:
 	if g.stance == Rabbits.RIDE: g._walk_to = null; g.atv(); return true
 	return false
 var extra := ""
+var shot_notes := []
 var extra2 := ""
 
 ## Follow tracks towards deer, and blow the call now and then.

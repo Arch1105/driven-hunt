@@ -2,6 +2,12 @@ class_name Changes
 ## The change log in the main menu, newest first. Add a version here before every release.
 
 const LIST := [
+	["1.10.0", "28 December 2026", [
+		"Tasks, in the main menu, for deer and safari when you play by yourself. Accept up to three at a time, such as six lions over a certain weight, or three deer with more than eight antler points. They come in easy, medium and hard.",
+		"While hunting, I reads your tasks and how far you have got.",
+		"Online deer stalking is now played for points, like the safari. The kind of deer, its weight, its antlers and your shot all count. How to play explains the points.",
+		"Comma and full stop now also read back your misses, such as too high or to the right, and hits that only wounded, with what you shot at and how far away it was. This works in every mode.",
+		"Both players need this version to play online together."]],
 	["1.9.0", "28 December 2026", [
 		"This change log, in the main menu.",
 		"When you tag a deer or a safari animal, you are told where your bullet hit it: head, neck, spine, heart, both lungs, one lung, liver, stomach, intestines, shoulder or leg.",

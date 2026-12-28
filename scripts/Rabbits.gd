@@ -496,7 +496,7 @@ func fire(trigger := 0) -> void:
 	var aimed := gun_dir()
 	if rad_to_deg(asin(aimed.y)) > _safe_top():
 		low_shots += 1
-		Speech.queue("Careful! There was no ground behind that shot to stop the bullet.")
+		_shot_note("Careful! There was no ground behind that shot to stop the bullet.")
 	var target := best_target(25.0)
 	if target:
 		var far := target.pos.distance_to(muzzle())
@@ -504,7 +504,7 @@ func fire(trigger := 0) -> void:
 	else:
 		var early := guide_target()
 		if early and error_to(early) < _tol(early) * 1.5:
-			Speech.queue("Too far for that rifle.")
+			_shot_note("Too far for that rifle.", early)
 		bullets.append({"in": 60.0 / shell["speed"], "from": muzzle(), "dir": aimed, "far": 60.0, "b": null, "flying": false})
 	pitch += gun["kick"]
 	_recoil += gun["kick"]
@@ -560,20 +560,20 @@ func _strike(s: Dictionary) -> void:
 	var near: float = clampf(1.0 - err / 8.0, 0.0, 1.0)
 	b.fear += 0.5 + near
 	if err <= tol:
-		Speech.queue("Missed, a long shot.")
+		_shot_note("Missed, a long shot.", b)
 		return
 	var off := (s["dir"] as Vector3).normalized() - to.normalized()
 	var side := off - Vector3(0, off.y, 0)
 	if absf(off.y) > side.length():
 		if off.y < 0.0:
-			Speech.queue("Missed. It jumped over the shot." if _off_the_ground(b) else "Missed, too low.")
+			_shot_note("Missed. It jumped over the shot." if _off_the_ground(b) else "Missed, too low.", b)
 		else:
-			Speech.queue("Missed, too high.")
+			_shot_note("Missed, too high.", b)
 	elif Vector2(b.vel.x, b.vel.z).length() > 1.0:
-		Speech.queue("Missed, in front." if side.dot(b.vel) > 0.0 else "Missed, behind.")
+		_shot_note("Missed, in front." if side.dot(b.vel) > 0.0 else "Missed, behind.", b)
 	else:
 		var a := wrapf(atan2(s["dir"].x, -s["dir"].z) - atan2(to.x, -to.z), -PI, PI)
-		Speech.queue("Missed, to the right." if a > 0.0 else "Missed, to the left.")
+		_shot_note("Missed, to the right." if a > 0.0 else "Missed, to the left.", b)
 
 ## The bullet has hit. off is 0 for dead centre and about 1 at the edge, far is 1 at the end of the rifle's reach.
 func _connect(b: Rabbit, _far: float, _off: float, _moving: bool) -> void:

@@ -15,13 +15,13 @@ func _ready() -> void:
 	expect("starts without an ATV", m.game is Safari and Speech.log_lines.slice(-4).any(func(l): return "no ATV" in l) and Sfx._amb_now == ["amb_af_savanna"])
 	await hear("M says get one", KEY_M, "do not have an ATV"); await hear("P too", KEY_P, "do not have an ATV")
 	await key(KEY_ESCAPE); await key(KEY_END); await key(KEY_ENTER); expect("main menu again", m.screen == "main" and m.game == null)
-	for i in 6: await key(KEY_DOWN)
+	for i in 7: await key(KEY_DOWN)
 	expect("store item", Speech.last.begins_with("Store")); await key(KEY_ENTER); expect("store", m.screen == "store" and "ATV" in Speech.last and "Free" in Speech.last)
 	await key(KEY_ENTER); expect("ATV bought", Config.atv and Config.petrol == 20.0 and "yours" in Speech.last); await hear("not twice", KEY_ENTER, "already own")
 	await key(KEY_DOWN); for i in 6: await key(KEY_ENTER)
 	expect("six cans", Config.cans == 6 and "6 petrol cans" in Speech.last); await hear("no more", KEY_ENTER, "cannot carry more")
 	await key(KEY_ESCAPE); expect("leaves the store", m.screen == "main" and "Store" in Speech.last)
-	await key(KEY_UP); await key(KEY_ENTER); await key(KEY_ENTER); var g = m.game
+	await key(KEY_UP); await key(KEY_UP); await key(KEY_ENTER); await key(KEY_ENTER); var g = m.game
 	expect("second safari", g is Safari and Speech.log_lines.slice(-4).any(func(l): return "Your ATV is behind you" in l)); await get_tree().create_timer(0.3).timeout
 	await hear("on the ATV", KEY_M, "You start the ATV"); expect("riding", g.stance == Rabbits.RIDE and g._engine.size() == 2)
 	await hear("cannot shoot", KEY_SPACE, "cannot shoot from the ATV"); await hear("cannot kneel", KEY_X, "Press M to get off")
@@ -52,10 +52,10 @@ func _ready() -> void:
 		if g.loaded() == 0: await key(KEY_R); await get_tree().create_timer(4.0).timeout
 	expect("elephant shot", g.hits == 1); await get_tree().create_timer(12.0).timeout
 	expect("it falls", g.downs.size() == 1); g.set_stance(Rabbits.STAND); g.pos = g._down(g.downs[0]["pos"] + Vector3(3, 0, 0)); await get_tree().create_timer(0.5).timeout
-	expect("size told", Speech.log_lines.slice(-6).any(func(l): return "tusks" in l and "kilos" in l and "Your first elephant" in l)); await hear("kill history", KEY_COMMA, "You shot a"); expect("history has the size", "kilos" in Speech.last and "1 of 1" in Speech.last and not "Not found" in Speech.last); await hear("tagged", KEY_E, "You tag the")
+	expect("size told", Speech.log_lines.slice(-6).any(func(l): return "tusks" in l and "kilos" in l and "Your first elephant" in l)); await hear("kill history", KEY_COMMA, "You shot a"); expect("history has the size", "kilos" in Speech.last and not "Not found" in Speech.last); await hear("tagged", KEY_E, "You tag the")
 	await key(KEY_ESCAPE); await key(KEY_DOWN); await key(KEY_ENTER); expect("packed up", g.phase == "final" and "1 animal with" in Speech.last)
 	await key(KEY_ENTER); await get_tree().create_timer(0.3).timeout; expect("results", m.screen == "results" and m.items[0] == "Animals shot: 1" and Config.best_safari == 1); print("   ", Speech.last, m.items)
-	await key(KEY_ENTER); for i in 8: await key(KEY_DOWN)
+	await key(KEY_ENTER); for i in 9: await key(KEY_DOWN)
 	expect("records item", Speech.last.begins_with("Safari records")); await key(KEY_ENTER); expect("records", m.screen == "big" and "Heaviest of all: elephant" in Speech.last); print("   ", m.items)
 	await key(KEY_ESCAPE); expect("back", m.screen == "main" and "Safari records" in Speech.last)
 	print("SAFARIKEYS bad=", bad); get_tree().quit(bad)

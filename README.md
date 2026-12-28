@@ -6,4 +6,6 @@ An audio-first driven pheasant shoot, duck flighting, rabbit hunting, deer stalk
 
 All five kinds of shooting can be played alone or by two players on the same home network.
 
+Deer and safari also have tasks to accept and finish when playing alone.
+
 Sound sources and licences are in `SOUND CREDITS.txt`.

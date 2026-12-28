@@ -68,6 +68,10 @@ const BODY := {"head": Vector2(0.72, 0.5), "neck": Vector2(0.44, 0.36), "spine":
 	"stomach": Vector2(-0.58, -0.12), "intestines": Vector2(-0.88, -0.1), "shoulder": Vector2(0.36, 0.0), "front leg": Vector2(0.25, -0.75), "back leg": Vector2(-0.85, -0.55)}
 const MARKS := {"head": "head shot", "neck": "neck shot", "spine": "spine shot", "heart": "heart shot", "lungs": "double lung shot", "lung": "single lung shot", "liver": "liver shot",
 	"stomach": "stomach shot", "intestines": "shot in the intestines", "shoulder": "shoulder shot", "front leg": "front leg shot", "back leg": "back leg shot"}
+## Points for each kind when playing online, before size and shot. The bigger, rarer and warier it is, the more it is worth.
+const VALUE := {"moose": 350, "elk": 280, "sambar": 260, "red": 200, "sika": 180, "whitetail": 180, "chital": 160, "mule": 160, "fallow": 130, "roe": 100, "muntjac": 90}
+## What a good shot adds, as a share of the rest. Half as much if it took more than one hit.
+const SHOT_WORTH := {"head": 0.5, "heart": 0.4, "neck": 0.35, "lungs": 0.3, "spine": 0.25, "lung": 0.15, "liver": 0.05}
 const NUMBERS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 class Beast extends Rabbits.Rabbit:
@@ -102,6 +106,11 @@ var strikes := {}                      # deer you have hit and not found yet: [w
 var ended := {}                        # trails that lead to nothing more: found deer, and ones that got better
 var biggest := [0, "", 0, ""]          # your heaviest today and what it was, and the same for antlers
 var friend_biggest := [0, "", 0, ""]
+var points := 0                        # online only
+var friend_points := 0
+var top := [0, ""]                     # the one worth most, yours and theirs
+var friend_top := [0, ""]
+var tasks_won: Array = []              # finished on this trip
 var _wounded := {}                     # deer you wounded that are still alive
 var _me := 1
 var came := 0                          # deer that answered your call
@@ -330,8 +339,14 @@ func _start_drive() -> void:
 		for b in birds:
 			Net.send("tell", ["up", [_facts(b as Beast)]])
 	var left := "Stay as long as you like, and press Escape to pack up." if endless() else "You have %d minutes." % roundi(drive_seconds / 60.0)
-	var hello := "You and %s start in different places, and may end up after the same deer. Most deer wins. " % Net.friend if online else ""
-	Speech.now(_welcome(hello, left))
+	var hello := "You and %s start in different places, and may end up after the same deer. Most points wins. " % Net.friend if online else ""
+	var jobs := ""
+	if not was_online:
+		Tasks.set_off(_mode())
+		var n := Tasks.mine(_mode()).size()
+		if n > 0:
+			jobs = " You have %s here. I reads %s." % [_count(n, "task"), "it" if n == 1 else "them"]
+	Speech.now(_welcome(hello, left) + jobs)
 	_say_friend_gun()
 
 func _welcome(hello: String, left: String) -> String:
@@ -458,7 +473,8 @@ func pick_up() -> void:
 			picked += 1
 			Sfx.flat("stance", -3.0)
 			var how := _tag_text(d)
-			Speech.now("You tag the %s.%s%s" % [d["label"], " " + how if how != "" else "", " %s more to find." % _tally(downs.size()) if not downs.is_empty() else ""])
+			var news := _for_tasks(d)
+			Speech.now("You tag the %s.%s%s%s" % [d["label"], " " + how if how != "" else "", " %s more to find." % _tally(downs.size()) if not downs.is_empty() else "", news])
 			return
 	if _seat_near(pos) and phase == "drive":
 		var seat := _nearest(seats)
@@ -847,7 +863,7 @@ func _hurt(b: Beast, what: String, who: int) -> void:
 		_wounded[b.id] = true
 		var far: int = _claims.get(b.id, [roundi(_flat(b.pos, pos))])[0]
 		_struck(b)
-		Speech.queue("%s hit, %d metres. %s It is wounded. Follow the blood." % [_group_text([b]), far, "It hunches its back and runs." if what == "gut" else "It stumbles and runs off."])
+		_shot_note("%s hit, %d metres. %s It is wounded. Follow the blood." % [_group_text([b]), far, "It hunches its back and runs." if what == "gut" else "It stumbles and runs off."])
 
 ## Remember where it was standing, so N can take you there to look for blood.
 func _struck(b: Beast) -> void:
@@ -994,6 +1010,8 @@ func _best_rack(_kind: String) -> String:
 
 func _prize(b: Bird) -> String:
 	var d := b as Beast
+	if online:
+		return "%s, %s%d kilos%s" % [_a(d.label), "%d antler points, " % d.points if d.points > 0 else "", d.kg, _friend_score(d)]
 	return "%s, %s%d kilos" % [_a(d.label), "%d points, " % d.points if d.points > 0 else "", d.kg]
 
 func _note_big(list: Array, d: Dictionary) -> void:
@@ -1053,6 +1071,8 @@ func _shot_text(kind: String, marks: Array) -> String:
 ## What you learn when you tag it, which is then kept with the kill.
 func _tag_text(d: Dictionary) -> String:
 	var text := _shot_text(d["kind"], d["marks"])
+	if was_online:
+		text += (" " if text != "" else "") + _score_text(d)
 	if d.has("told"):
 		return text
 	d["told"] = true
@@ -1060,6 +1080,100 @@ func _tag_text(d: Dictionary) -> String:
 		if one[0] == d["id"] and text != "":
 			one[1] += " " + text
 	return text
+
+# ---------------------------------------------------------------- points, online
+
+func _mode() -> String:
+	return "deer"
+
+func _prices() -> Dictionary:
+	return VALUE
+
+## What the horns are called when the points are added up.
+func _rack_word(_kind: String) -> String:
+	return "antlers"
+
+## What it scores: how rare it is, then up to 60 percent more for its weight and the same for its antlers, horns or tusks,
+## against the biggest there are of its kind. Kinds without any get up to 120 percent for weight. Then the shot.
+static func _price(k: Dictionary, base: int, kilos: int, rack: int, marks: Array) -> Dictionary:
+	var has_rack: bool = k["points"][1] > k["points"][0]
+	var weight := clampf(inverse_lerp(minf(k["kg"][0], k["her_kg"][0]), maxf(k["kg"][1], k["her_kg"][1]), kilos), 0.0, 1.0)
+	var horns := 0.0
+	if has_rack and rack > 0:
+		var hers: Array = k.get("her_points", k["points"])
+		horns = clampf(inverse_lerp(minf(k["points"][0], hers[0]), maxf(k["points"][1], hers[1]), rack), 0.0, 1.0)
+	var out := {"base": base, "weight": _five(base * weight * (0.6 if has_rack else 1.2)), "rack": _five(base * horns * 0.6), "shot": 0}
+	if not marks.is_empty():
+		out["shot"] = _five((base + out["weight"] + out["rack"]) * SHOT_WORTH.get(marks[-1][1], 0.0) * (1.0 if marks.size() == 1 else 0.5))
+	out["all"] = base + out["weight"] + out["rack"] + out["shot"]
+	return out
+
+static func _five(n: float) -> int:
+	return roundi(n / 5.0) * 5
+
+func _score_of(kind: String, kilos: int, rack: int, marks: Array) -> Dictionary:
+	return _price(_kinds()[kind], _prices()[kind], kilos, rack, marks)
+
+func _score_text(d: Dictionary) -> String:
+	var w := _score_of(d["kind"], d["kg"], d["points"], d["marks"])
+	var parts := ["%d for %s" % [w["base"], _a(_kinds()[d["kind"]]["name"])]]
+	for p in [["weight", "its weight"], ["rack", "its " + _rack_word(d["kind"])], ["shot", "the shot"]]:
+		if w[p[0]] > 0:
+			parts.append("%d for %s" % [w[p[0]], p[1]])
+	return "It scores %d: %s." % [w["all"], ", ".join(parts)]
+
+## Told with what your friend shot.
+func _friend_score(b: Beast) -> String:
+	return "" if b.marks.is_empty() else ", %s, scoring %d" % [_mark_name(b.kind, b.marks[-1][1]), _score_of(b.kind, b.kg, b.points, b.marks)["all"]]
+
+func _award(b: Bird, who: int) -> void:
+	if who > 0 and (who == 1) != Net.host:
+		friend_points += _score(b as Beast, friend_top)
+	super(b, who)
+
+func _score(b: Beast, best: Array) -> int:
+	var n: int = _score_of(b.kind, b.kg, b.points, b.marks)["all"]
+	if n > best[0]:
+		best[0] = n
+		best[1] = b.label
+	return n
+
+func _standing() -> String:
+	if points == friend_points:
+		return "You are level on %d points each." % points
+	return "%s, %d points to %d." % ["You are winning" if points > friend_points else Net.friend + " is winning", maxi(points, friend_points), mini(points, friend_points)]
+
+## For How to play.
+static func points_help() -> String:
+	return "What each deer is worth online before its size and your shot are added: " + ", ".join(VALUE.keys().map(func(k): return "%s %d" % [KINDS[k]["name"], VALUE[k]])) + "."
+
+# ---------------------------------------------------------------- tasks, alone
+
+func _for_tasks(d: Dictionary) -> String:
+	if was_online or d.has("counted"):
+		return ""
+	d["counted"] = true
+	var before := tasks_won.size()
+	var news := Tasks.count(_mode(), d, tasks_won)
+	if tasks_won.size() > before:
+		Sfx.flat("horn", -8.0)
+	return news
+
+## I reads the tasks you have here.
+func tell_tasks() -> void:
+	if was_online:
+		Speech.now("Tasks only count when you play by yourself.")
+		return
+	var list := Tasks.mine(_mode())
+	if list.is_empty():
+		Speech.now("You have no tasks here. You can choose some under Tasks in the main menu.")
+		return
+	Speech.now(" ".join(list.map(func(t): return Tasks.describe(t) + " " + Tasks.progress(t))))
+
+func _task_report() -> Array:
+	if was_online:
+		return []
+	return tasks_won.map(func(t): return "Task complete: " + t) + Tasks.mine(_mode()).map(func(t): return "Task: %s %s" % [Tasks.describe(t), "Not done this time. It starts again next time" if t["trip"] else Tasks.progress(t)])
 
 ## The deer your friend shot, or one that nobody is here to claim.
 func _falls(b: Rabbit) -> void:
@@ -1073,7 +1187,7 @@ func _go_down(b: Beast, mine: bool) -> void:
 	birds.erase(b)
 	_wounded.erase(b.id)
 	var way := Vector3(sin(b.id * 2.4), 0, cos(b.id * 2.4))
-	var d := {"pos": b.ground, "to": _down(_inside(b.ground + way * b.run)), "label": b.label, "mine": mine, "foot": 0.0, "id": b.id, "kind": b.kind, "kg": b.kg, "points": b.points, "known": false, "drip": 0.0, "stayed": b.run <= 0.0 and not b.faded, "faded": b.faded, "marks": b.marks, "blood": _blood_of(b.marks)}
+	var d := {"pos": b.ground, "to": _down(_inside(b.ground + way * b.run)), "label": b.label, "mine": mine, "foot": 0.0, "id": b.id, "kind": b.kind, "kg": b.kg, "points": b.points, "known": false, "drip": 0.0, "stayed": b.run <= 0.0 and not b.faded, "faded": b.faded, "marks": b.marks, "blood": _blood_of(b.marks), "when": run_time, "far": _claims.get(b.id, [0])[0], "moving": _claims.get(b.id, [0, false])[1]}
 	dying.append(d)
 	if b.run > 0.0:
 		_spill(b.ground, b.id, d["blood"])
@@ -1093,6 +1207,8 @@ func _go_down(b: Beast, mine: bool) -> void:
 
 func _bag(r: Rabbit, far: int, flying: bool) -> void:
 	var b := r as Beast
+	if was_online:                     # it still counts if your friend leaves and you carry on
+		points += _score(b, top)
 	hits += 1
 	drive_hits += 1
 	by_kind[b.label] = by_kind.get(b.label, 0) + 1
@@ -1102,7 +1218,7 @@ func _bag(r: Rabbit, far: int, flying: bool) -> void:
 		_go_down(b, true)
 		return
 	furthest = maxi(furthest, far)
-	_log_kill(b.id, "You shot %s, %d metres%s. Not found yet." % [_a(b.label), far, ", on the run" if flying else ""])
+	_log_kill(b.id, "You shot %s, %d metres%s. %s Not found yet." % [_a(b.label), far, ", on the run" if flying else "", "It leapt forward and ran." if b.run > 0.0 else "It dropped where it stood."])
 	if flying:
 		hopping += 1
 	if b.run > 0.0:
@@ -1176,6 +1292,18 @@ func _shot_heard(loud: float, at: Vector3) -> void:
 
 # ---------------------------------------------------------------- the deer
 
+## Number i of a herd of n: whether it is male, its weight, and its antlers. Most are ordinary. A really big one is
+## rare, and carries the most antler.
+static func born(k: Dictionary, kind: String, i: int, n: int) -> Array:
+	var male := i == 0 and randf() < 0.75 or (kind in ["roe", "muntjac"] and i == 0 and n == 1 and randf() < 0.5)
+	var grand := pow(randf(), 2.0)
+	var kilos: Array = k["kg"] if male else k["her_kg"]
+	var kg := roundi(clampf(lerpf(kilos[0], kilos[1], grand) * randf_range(0.95, 1.05), kilos[0] * 0.95, kilos[1] * 1.05))
+	if not male and not k.has("her_points"):
+		return [male, kg, 0]
+	var rack: Array = k["points"] if male else k["her_points"]
+	return [male, kg, clampi(roundi(lerpf(rack[0], rack[1], grand * 0.85 + randf() * 0.15)), rack[0], rack[1])]
+
 func _new_herd(kind: String, at: Vector3, with_past: bool) -> void:
 	var k: Dictionary = _kinds()[kind]
 	var h := {"id": _next_herd, "kind": kind, "at": at, "goal": at, "plan": "browse", "until": randf_range(10.0, 110.0), "pause": 0.0, "who": 0, "caller": Vector3.ZERO, "answer": INF}
@@ -1192,15 +1320,11 @@ func _new_herd(kind: String, at: Vector3, with_past: bool) -> void:
 		b.herd = h["id"]
 		b.id = _next_id
 		_next_id += 1
-		b.male = i == 0 and randf() < 0.75 or (kind in ["roe", "muntjac"] and i == 0 and n == 1 and randf() < 0.5)
+		var made := born(k, kind, i, n)
+		b.male = made[0]
 		b.label = k["male"] if b.male else k["female"]
-		# Most are ordinary. A really big one is rare, and carries the most antler.
-		var grand := pow(randf(), 2.0)
-		var kilos: Array = k["kg"] if b.male else k["her_kg"]
-		b.kg = roundi(clampf(lerpf(kilos[0], kilos[1], grand) * randf_range(0.95, 1.05), kilos[0] * 0.95, kilos[1] * 1.05))
-		if b.male or k.has("her_points"):
-			var rack: Array = k["points"] if b.male else k["her_points"]
-			b.points = clampi(roundi(lerpf(rack[0], rack[1], grand * 0.85 + randf() * 0.15)), rack[0], rack[1])
+		b.kg = made[1]
+		b.points = made[2]
 		b.ground = _down(_around(at, 0.0, 3.0 + 2.0 * i))
 		b.to = b.ground
 		b.state = "walk"
@@ -1718,10 +1842,12 @@ func _take_over() -> void:
 func _end_drive() -> void:
 	if online and in_charge():
 		Net.send("end_drive", [drive_hits, drive_shots, friend_drive_hits, friend_drive_shots])
+	var news := ""
 	for d in downs + dying:
 		if d["mine"]:
 			_find(d)
 			_tag_text(d)
+			news += _for_tasks(d)
 	for b in birds:
 		_quiet(b as Rabbit)
 	birds.clear()
@@ -1739,11 +1865,13 @@ func _end_drive() -> void:
 		text += " Your heaviest was %s of %d kilos." % [_a(biggest[1]), biggest[0]]
 	if not _wounded.is_empty():
 		text += " %s you wounded got away." % (_tally(_wounded.size()))
-	Speech.now(text + " Press Enter to finish.")
+	if was_online and not online:
+		text += " You scored %d points." % points
+	Speech.now(text + news + " Press Enter to finish.")
 
 func _finish_day() -> void:
 	phase = "over"
-	day_over.emit(_summary({"mode": "deer", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": _place()["name"]}))
+	day_over.emit(_summary({"mode": "deer", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": _place()["name"], "points": points, "friend_points": friend_points, "top": top, "friend_top": friend_top, "tasks": _task_report()}))
 
 func where_am_i() -> void:
 	var ground: String = {"leaves": "dead leaves", "needles": "pine needles", "heather": "heather", "gravel": "loose stones", "grass": "grass", "water": "wet ground by the water"}[surface_at(pos)]
@@ -1792,4 +1920,6 @@ func status() -> void:
 		score = _clock_text("left") + score
 	if online:
 		score += " " + _standing()
+	elif was_online:
+		score += " You have %d points." % points
 	Speech.now(score)

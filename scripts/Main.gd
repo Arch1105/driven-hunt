@@ -41,11 +41,12 @@ const HELP := [
 	"Online, you each use the gun and ammunition you picked in the main menu, and you hear each other's guns. A small gun swings faster but needs better aim and does not reach as far. For duck and rabbits you choose 3, 5 or 10 minutes, or no time limit. Pheasants are a full day of six drives.",
 	"Stalking deer together lasts 3, 5, 10, 20 or 30 minutes. You start a long way apart, and may end up after the same deer. You hear each other's shots and deer calls, so not every roar is a stag. You both see the same blood, and whoever finishes a wounded deer gets it. You are only told where your friend is if you can see them.",
 	"On safari together you both start at the savanna camp, each with your own ATV if you have one, and hear each other's engines. It lasts from 5 to 60 minutes.",
-	"The online safari is won on points, not on how many you shoot. Every animal has a value, and the rare and dangerous ones have the highest. The heavier it is and the longer its horns or tusks, compared with the biggest of its kind, the more is added. An animal without horns gets more for its weight instead. Together, a giant can be worth more than double.",
+	"Online, deer stalking and the safari are won on points, not on how many you shoot. Every animal has a value, and the rare and dangerous ones have the highest. The heavier it is, and the bigger its antlers, horns or tusks, compared with the biggest of its kind, the more is added. An animal without horns gets more for its weight instead. Together, a giant can be worth more than double.",
 	"Then your shot adds to that: half as much again for the head, 40 percent for the heart, 35 for the neck, 30 for both lungs, 25 for the spine, 15 for one lung and 5 for the liver. If it took more than one hit, the shot adds only half of that. You hear how the points were made up when you tag it, and T tells you who is winning.",
+	"Tasks are in the main menu, for deer and safari when you play by yourself. Choose one from the list, easy, medium or hard, and press Enter to hear more and accept it. You can have three at a time. They carry on from one trip to the next until they are done, except those that must be done in one trip. An animal counts when you tag it, or when you pack up. While hunting, I reads your tasks and how far you have got.",
 	"Hunting rabbits together, you can go anywhere. The rabbits notice both of you, so your friend's noise can spoil your shot. C says where your friend is. The rifle will not fire if your friend is in front of it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
-	"If you miss hearing about a kill, press comma. It tells you the newest kill, and pressing it again goes back through the older ones. Full stop goes forward again. This works in every mode, and online it has your friend's kills as well as yours. For deer and safari animals it also tells you the size, once you have found them.",
+	"If you miss hearing how a shot went, press comma. It tells you the newest kill, hit or miss, and pressing it again goes back through the older ones. Full stop goes forward again. This works in every mode, and online it has your friend's kills as well as your own shots. For deer and safari animals it also tells you the size, once you have found them.",
 	"Choose Check for updates in the main menu to get the newest version. The game downloads it, closes, and opens again by itself.",
 	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird, rabbit or deer, and A is Enter. With a rifle, left trigger holds your breath and the right shoulder button changes between standing, kneeling and lying down. For deer, the direction pad scans for tracks with up, blows the call with down, and finds water with left and a feeder with right. Pushing in the right stick walks, and pushing in the left stick gets into a seat. On safari, the left shoulder button is the ATV. While you ride it, up goes through the camps and down pours petrol.",
 ]
@@ -56,13 +57,16 @@ const MODES := ["Pheasant shoot", "Duck flighting", "Rabbit hunting", "Deer stal
 const MENU_SOUND := ["amb_field", "amb_wind"]
 
 # Main menu places
-enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_DEER, M_SAFARI, M_STORE, M_RECORDS, M_BIG, M_ONLINE, M_SETTINGS, M_HELP, M_CHANGES, M_UPDATE, M_EXIT}
+enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_DEER, M_SAFARI, M_TASKS, M_STORE, M_RECORDS, M_BIG, M_ONLINE, M_SETTINGS, M_HELP, M_CHANGES, M_UPDATE, M_EXIT}
 
 var screen := ""
 var items: Array = []
 var index := 0
 var game: Match
 var last_setup := {}          # what was being shot, for starting again
+var _task := {}               # the task being looked at
+var _task_mode := "deer"      # and the board it is on
+var _task_at := 0
 var _version_at := 0          # the version being read in the change log
 var _pending := []            # the friend has already chosen the next one
 var _gun_at := 0              # the gun being looked at in the gun menus
@@ -101,6 +105,7 @@ func _ready() -> void:
 	box.add_child(_title)
 	box.add_child(_body)
 	Speech.spoken.connect(func(t): if game: _body.text = t)
+	Tasks.tidy()
 	Sfx.ambience(MENU_SOUND)
 	Net.joined.connect(_on_joined)
 	Net.failed.connect(_on_failed)
@@ -144,7 +149,7 @@ func _draw_menu() -> void:
 	_body.text = t
 
 func _main_menu(intro := "", at := 0) -> void:
-	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Deer stalking", "African big game safari", "Store", "Deer records", "Safari records", "Play online with a friend", "Settings", "How to play", "Change log", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
+	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Deer stalking", "African big game safari", "Tasks", "Store", "Deer records", "Safari records", "Play online with a friend", "Settings", "How to play", "Change log", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
 
 enum {S_LEVEL, S_GUIDE, S_CLICKS, S_REACH, S_BACK, S_GAME, S_TEST, S_NAME, S_DONE}
 
@@ -199,6 +204,7 @@ func _choose() -> void:
 				M_RABBIT: _fields()
 				M_DEER: _grounds()
 				M_SAFARI: _times("safari")
+				M_TASKS: _tasks()
 				M_STORE: _store()
 				M_RECORDS: _records()
 				M_BIG: _safari_records()
@@ -208,7 +214,7 @@ func _choose() -> void:
 					else:
 						_online()
 				M_SETTINGS: _settings(0, "Settings. Left and right arrows change a setting. ")
-				M_HELP: _show("help", "How to play", HELP + [Safari.points_help()], "How to play. Up and down arrows move through it, Escape goes back. ")
+				M_HELP: _show("help", "How to play", HELP + [Deer.points_help(), Safari.points_help()], "How to play. Up and down arrows move through it, Escape goes back. ")
 				M_CHANGES: _changes()
 				M_UPDATE: _check_updates()
 				M_EXIT:
@@ -225,6 +231,9 @@ func _choose() -> void:
 				3: _grounds()
 				4: _times("safari")
 		"store": _buy()
+		"tasks": _choose_task_list()
+		"board": _choose_offer()
+		"task": _choose_task()
 		"kinds":
 			if index == 3:
 				_main_menu("", M_GUN)
@@ -296,7 +305,7 @@ func _choose() -> void:
 				_headphone_test()
 			else:
 				_change(1)
-		"help", "records", "big", "version": _move(1)
+		"help", "records", "big", "version", "finished": _move(1)
 		"changes": _version(index)
 		"checking": _back()
 		"offer":
@@ -375,6 +384,14 @@ func _back() -> void:
 		"records": _main_menu("", M_RECORDS)
 		"big": _main_menu("", M_BIG)
 		"store": _main_menu("", M_STORE)
+		"tasks": _main_menu("", M_TASKS)
+		"board": _tasks("", Config.tasks.size() + Tasks.MODES.find(_task_mode))
+		"finished": _tasks("", Config.tasks.size() + 2)
+		"task":
+			if _task in Config.tasks:
+				_tasks("", Config.tasks.find(_task))
+			else:
+				_board(_task_at)
 		"online": _main_menu("", M_ONLINE)
 		"checking", "offer":
 			_asked = false
@@ -519,6 +536,71 @@ func _buy() -> void:
 			Sfx.flat("stance", -4.0)
 			_store(1, "You have %s. On safari, stop and press P to pour one in. " % Match._count(Config.cans, "petrol can"))
 		_: _main_menu("", M_STORE)
+
+# ---------------------------------------------------------------------- tasks
+
+func _tasks(intro := "", at := 0) -> void:
+	var list: Array = Config.tasks.map(func(t): return "Your %s task. %s %s" % ["safari" if t["mode"] == "safari" else "deer", Tasks.describe(t), "" if t["trip"] else Tasks.progress(t)])
+	list.append_array(["New deer tasks", "New safari tasks", "Finished tasks: %d" % Config.tasks_done, "Back"])
+	_show("tasks", "Tasks", list, intro if intro != "" else ("Tasks, for deer and safari when you play by yourself. You can have %d at a time. " % Tasks.MOST if at == 0 else ""), at)
+
+func _choose_task_list() -> void:
+	var n: int = Config.tasks.size()
+	if index < n:
+		_look_at(Config.tasks[index])
+	elif index < n + 2:
+		_task_mode = Tasks.MODES[index - n]
+		_board()
+	elif index == n + 2:
+		if Config.task_log.is_empty():
+			Speech.now("You have not finished any tasks yet.")
+		else:
+			_show("finished", "Finished tasks", Config.task_log.map(func(e): return "%s. %s" % [Tasks.LEVELS[e[0]], e[1]]), "Finished tasks, newest first. Escape goes back. ")
+	else:
+		_back()
+
+func _board(at := -1, intro := "") -> void:
+	var list := Tasks.board(_task_mode).map(func(t): return "%s. %s" % [Tasks.LEVELS[t["level"]], Tasks.describe(t)])
+	Config.save()
+	_show("board", "New tasks", list + ["Swap all of these for different ones", "Back"], intro if intro != "" or at >= 0 else "New %s tasks. Press Enter on one to hear more or accept it. " % _task_mode, maxi(at, 0))
+
+func _choose_offer() -> void:
+	var offers := Tasks.board(_task_mode)
+	if index < offers.size():
+		_task_at = index
+		_look_at(offers[index])
+	elif index == offers.size():
+		Tasks.swap(_task_mode)
+		_board(0, "Here are some different ones. ")
+	else:
+		_back()
+
+func _look_at(t: Dictionary, intro := "") -> void:
+	_task = t
+	var taken: bool = t in Config.tasks
+	_show("task", "Task", ["Go hunting for it now", "Give up this task", "Back"] if taken else ["Accept this task", "Back"],
+		intro + "%s. %s %s%s" % [Tasks.LEVELS[t["level"]], Tasks.describe(t), Tasks.progress(t) + " " if taken and not t["trip"] else "", Tasks.hint(t)])
+
+func _choose_task() -> void:
+	match items[index]:
+		"Accept this task":
+			if Config.tasks.size() >= Tasks.MOST:
+				Speech.now("You already have %d tasks. Finish one, or give one up, before you take another." % Tasks.MOST)
+				return
+			_look_at(Tasks.accept(_task_mode, _task_at), "Accepted. ")
+		"Go hunting for it now":
+			if _task["mode"] == "safari":
+				_times("safari")
+				return
+			for i in Deer.GROUNDS.size():
+				if _task["kinds"].any(func(k): return Deer.GROUNDS[i]["herds"].has(k)):
+					_ground = i
+					break
+			_grounds()
+		"Give up this task":
+			Tasks.give_up(_task)
+			_tasks("You gave up that task. ")
+		_: _back()
 
 func _grounds() -> void:
 	var list := []
@@ -866,12 +948,16 @@ func _finish(s: Dictionary) -> void:
 		if s["friend_gun"] != "":
 			list.push_front("%s used the %s" % [s["friend"], s["friend_gun"]])
 		list.push_front("%s shot: %d, with %d shots" % [s["friend"], s["friend_hits"], s["friend_shots"]])
-		if safari:
+		if deer:
 			for who in [[s["friend"], s["friend_top"]], ["", s["top"]]]:
 				if who[1][0] > 0:
-					list.push_front("%s best animal: %s, %d points" % ["Your" if who[0] == "" else who[0] + "'s", who[1][1], who[1][0]])
+					list.push_front("%s best: %s, %d points" % ["Your" if who[0] == "" else who[0] + "'s", who[1][1], who[1][0]])
 			list.push_front("%s's points: %d" % [s["friend"], s["friend_points"]])
 			list.push_front("Your points: %d" % s["points"])
+	var at_task := 3
+	for line in s.get("tasks", []):
+		list.insert(at_task, line)
+		at_task += 1
 	var flight: bool = s.get("mode", "") == "flight"
 	if flight:
 		list.append("The other %d guns shot: %d" % [s["guns"], s["others"]])
@@ -897,7 +983,7 @@ func _finish(s: Dictionary) -> void:
 	if s["low"] > 0:
 		list.append(("Shots with no ground behind them: %d" if rifle else "Dangerous low shots: %d") % s["low"])
 	var intro := "The flight is over. " if flight else ("You head home. " if rifle else "The day is over. ")
-	if s["online"] and safari:
+	if s["online"] and deer:
 		if s["points"] == s["friend_points"]:
 			intro += "It is a draw, %d points each. " % s["points"]
 		elif s["points"] > s["friend_points"]:
@@ -1025,6 +1111,7 @@ func _game_key(key: Key) -> void:
 		KEY_J: if game is Deer: game.next_call()
 		KEY_U: if game is Deer: game.find_water()
 		KEY_O: if game is Deer: game.find_feeder()
+		KEY_I: if game is Deer: game.tell_tasks()
 		KEY_M: if game is Safari: game.atv()
 		KEY_P: if game is Safari: game.refuel()
 		KEY_Y: if game is Safari: game.find_camp()

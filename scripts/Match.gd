@@ -15,6 +15,7 @@ const FIELD_X := 140.0
 const FIELD_BACK := 34.0
 const FIELD_FRONT := -52.0
 const SHOT_SPEED := 340.0
+const JUST_A_SHOT := -1       # in the kill log, a shot that did not kill
 const SAFE_PITCH := 12.0      # below this a shot is dangerous to people
 
 const DRIVE_INFO := [
@@ -139,7 +140,7 @@ var _friend_step := 0.0
 var _me_ready := false
 var _friend_is_ready := false
 var _send_in := 0.0
-var kill_log: Array = []         # [which one, what to say] for every kill by you or your friend, oldest first
+var kill_log: Array = []         # [which one, what to say] for every kill by you or your friend, and how each of your shots went, oldest first
 var _log_at := 0                 # where comma and full stop have got to
 var _packer := ""               # the friend, if they ended it early
 
@@ -205,7 +206,7 @@ func _ready() -> void:
 		Net.drive_started.connect(_start_drive)
 		Net.bird_flushed.connect(_on_flushed)
 		Net.bird_claimed.connect(func(id): _settle(id, 2))
-		Net.claim_refused.connect(func(): if phase == "drive": Speech.queue("%s got it first." % Net.friend))
+		Net.claim_refused.connect(func(): if phase == "drive": _shot_note("%s got it first." % Net.friend))
 		Net.bird_killed.connect(_on_killed)
 		Net.friend_shot.connect(_on_friend_shot)
 		Net.friend_moved.connect(_on_friend_moved)
@@ -574,12 +575,12 @@ func fire(trigger := 0) -> void:
 	yaw += randf_range(-0.8, 0.8) * kick * 0.4
 	if was_pitch < SAFE_PITCH:
 		low_shots += 1
-		Speech.queue("Careful! That was a low shot. Keep your barrels up in the sky.")
+		_shot_note("Careful! That was a low shot. Keep your barrels up in the sky.")
 		return
 	if target == null:
 		for b in birds:
 			if not b.shot and elevation(b) > SAFE_PITCH and b.pos.distance_to(muzzle()) < 90.0 and rad_to_deg(aimed.angle_to(lead_point(b) - muzzle())) < level["tol"] * 1.5:
-				Speech.queue("Too far for that gun. Wait for the double click.")
+				_shot_note("Too far for that gun. Wait for the double click.", b)
 				break
 		return
 	var to := lead_point(target) - muzzle()
@@ -597,9 +598,9 @@ func fire(trigger := 0) -> void:
 		else:
 			Net.send("claim", [target.id])
 	elif err <= tol * 0.9 and far > reach:
-		Speech.queue("Missed, too far for that cartridge.")
+		_shot_note("Missed, too far for that cartridge.", target)
 	elif err < 30.0:
-		Speech.queue("Missed, " + _why(target, aimed, to, err <= tol))
+		_shot_note("Missed, " + _why(target, aimed, to, err <= tol), target)
 
 ## Bigger cartridges are a little louder and deeper.
 func _bang_gain(weight: float) -> float:
@@ -1259,10 +1260,17 @@ func _log_kill(id: int, text: String) -> void:
 	kill_log.append([id, text])
 	_log_at = kill_log.size()
 
-## Comma goes back through the kills, and full stop goes forward again.
+## Says how a shot went, and keeps it with the kills. at is what you shot at.
+func _shot_note(text: String, at: Bird = null) -> void:
+	Speech.queue(text)
+	if at:
+		text += " %s, %d metres." % [at.label.left(1).to_upper() + at.label.substr(1), roundi(at.pos.distance_to(muzzle()))]
+	_log_kill(JUST_A_SHOT, text)
+
+## Comma goes back through the kills and shots, and full stop goes forward again.
 func look_back(by: int) -> void:
 	if kill_log.is_empty():
-		Speech.now("No kills yet.")
+		Speech.now("No kills or shots yet.")
 		return
 	_log_at = clampi(_log_at + by, 0, kill_log.size() - 1)
 	Speech.now("%s %d of %d." % [kill_log[_log_at][1], _log_at + 1, kill_log.size()])

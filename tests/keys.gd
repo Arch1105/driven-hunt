@@ -28,7 +28,7 @@ func _ready() -> void:
 	m = load("res://Main.tscn").instantiate()
 	add_child(m)
 	await get_tree().create_timer(0.9).timeout
-	expect("main menu spoken", "Choose your gun" in Speech.last and "1 of 15" in Speech.last)
+	expect("main menu spoken", "Choose your gun" in Speech.last and "1 of 16" in Speech.last)
 	await key(KEY_ENTER); expect("shotgun or rifle", m.screen == "kinds" and "Shotgun" in Speech.last)
 	await key(KEY_ENTER); expect("gun menu", m.screen == "guns" and "Silver Pigeon" in Speech.last)
 	await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_ENTER); expect("cartridge menu", m.screen == "loads" and "32 gram" in Speech.last)
@@ -59,7 +59,7 @@ func _ready() -> void:
 	var r = m.game.birds[0]; r.ground = m.game.pos + Vector3(0, 0, -30); r.pos = r.ground; r.state = "sit"; r.wait = 9.0
 	await key(KEY_V); expect("describes rabbit", "Rabbit" in Speech.last and "metres" in Speech.last)
 	await key(KEY_T); expect("evening clock", "light left" in Speech.last)
-	await key(KEY_COMMA); expect("no kills yet", "No kills yet" in Speech.last)
+	await key(KEY_COMMA); expect("no kills yet", "No kills or shots yet" in Speech.last)
 	await key(KEY_SPACE); expect("rifle fires", m.game.shots == 1 and m.game.loaded() == 4)
 	await key(KEY_R); await get_tree().create_timer(3.4).timeout; expect("rifle reloads", m.game.loaded() == 5)
 	await key(KEY_ESCAPE); expect("rabbit pause", get_tree().paused and "Pack up" in m.items); await key(KEY_DOWN); await key(KEY_ENTER); expect("packed up", m.game.phase == "final")
@@ -85,7 +85,7 @@ func _ready() -> void:
 	await key(KEY_DOWN); await key(KEY_ENTER); expect("pack up", m.game.phase == "final" and not get_tree().paused and "pack up early" in Speech.last)
 	await key(KEY_ENTER); await get_tree().create_timer(0.2).timeout; expect("flight results", m.screen == "results" and m.items.any(func(x): return "other 10 guns" in x))
 	await key(KEY_ENTER); await key(KEY_END); await key(KEY_UP); await key(KEY_UP); expect("change log item", Speech.last.begins_with("Change log"))
-	await key(KEY_ENTER); expect("change log", m.screen == "changes" and "Version 1.9.0" in Speech.last and "1 of 10" in Speech.last); await key(KEY_DOWN); await key(KEY_ENTER); expect("one version", m.screen == "version" and "Comma and full stop" in Speech.last)
+	await key(KEY_ENTER); expect("change log", m.screen == "changes" and "Version 1.10.0" in Speech.last and "1 of 11" in Speech.last); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_ENTER); expect("one version", m.screen == "version" and "Comma and full stop" in Speech.last)
 	await key(KEY_DOWN); expect("next change", "On safari, C" in Speech.last); await key(KEY_ESCAPE); expect("back to versions", m.screen == "changes" and "1.8.1" in Speech.last); await key(KEY_ESCAPE); expect("back to the menu", m.screen == "main" and "Change log" in Speech.last)
 	await key(KEY_UP); await key(KEY_UP); expect("down to settings", Speech.last.begins_with("Settings"))
 	await key(KEY_ENTER); expect("settings open", "Difficulty" in Speech.last)
@@ -116,6 +116,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.3).timeout; expect("clock stops in pause", m.game.time_left == c)
 	await key(KEY_ENTER); expect("resume", not get_tree().paused and m.screen == "game")
 	m.game.downs.append({"pos": m.game.pos + Vector3(12, 0, -8), "label": "hen pheasant"})
+	m.game.kill_log.clear()
 	for w in ["hen pheasant", "woodcock", "cock pheasant"]:
 		m.game.spawn("pheasant", true, 0, "left"); m.game.birds[-1].label = w; m.game._last_hit_at = -99.0; m.game._kill(m.game.birds[-1])
 	m.game.falling.clear()
@@ -127,7 +128,7 @@ func _ready() -> void:
 	m.game.drive = 5; m.game.phase = "final"; await key(KEY_ENTER); await get_tree().create_timer(0.2).timeout
 	expect("end of day results", m.screen == "results" and m.game == null)
 	await key(KEY_ENTER); expect("back to main menu", m.screen == "main")
-	for i in 9: await key(KEY_DOWN)
+	for i in 10: await key(KEY_DOWN)
 	await key(KEY_ENTER); expect("asks for name", "Type your name" in Speech.last)
 	for ch in "Jo": await letter(ch)
 	expect("name read back", Speech.last == "Jo")

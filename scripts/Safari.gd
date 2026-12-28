@@ -92,8 +92,6 @@ const GAME := {
 ## Points in the online safari, before size and shot: the rarer and harder it is, the more it is worth.
 const WORTH := {"leopard": 500, "rhino": 450, "elephant": 400, "cheetah": 400, "bongo": 380, "lion": 350, "crocodile": 300, "hippo": 260, "giraffe": 220, "buffalo": 220, "kudu": 220, "hyena": 180, "eland": 180,
 	"oryx": 160, "bushbuck": 160, "waterbuck": 130, "hartebeest": 110, "ostrich": 100, "zebra": 100, "warthog": 90, "wildebeest": 80, "springbok": 80, "impala": 70}
-## What a good shot adds, as a share of the rest. Half as much if it took more than one hit.
-const SHOT_WORTH := {"head": 0.5, "heart": 0.4, "neck": 0.35, "lungs": 0.3, "spine": 0.25, "lung": 0.15, "liver": 0.05}
 const LURES := [
 	{"kind": "hurt", "name": "Hurt antelope, for lions, leopards, cheetahs and hyenas", "sound": "call_hurt", "carry": 34.0, "for": ["lion", "leopard", "cheetah", "hyena", "crocodile"]},
 	{"kind": "lion", "name": "Lion roar, for lions", "sound": "af_lion", "for": ["lion"]},
@@ -135,10 +133,6 @@ static var _map_camps: Array[Vector3] = []
 
 var asleep: Array[Dictionary] = []     # host only: herds with nobody near them
 var knocks := 0
-var points := 0                        # online only
-var friend_points := 0
-var top := [0, ""]                     # the animal worth most, yours and theirs
-var friend_top := [0, ""]
 var driven := 0.0                      # metres on the ATV
 var atv_pos := Vector3.ZERO
 var _land := 0
@@ -371,7 +365,7 @@ func _send_tracks(from: int) -> void:
 func _welcome(_hello: String, left: String) -> String:
 	var ride := "Your ATV is behind you. M gets on and off it, and P pours in a petrol can." if Config.atv else "You have no ATV, so you will be walking. You can get one free in the store in the main menu."
 	return "%sAfrican safari. You are at the savanna camp, in the middle of a huge map. North is the Sahara desert, east is acacia bush, south is green pasture, south west is rainforest, west is the river delta. %s You have the %s, with %s, loaded. The wind is blowing %s. %s Y goes through the camps, nearest first, and N takes you to whatever you last asked about. G scans for footprints and blood, U is water, O is a salt lick, H is a lookout, K uses your call. Careful: some animals charge." % [
-		"You and %s start from the same camp. Most animals wins. " % Net.friend if online else "", left, gun["name"], shell["name"], _wind_side(), ride]
+		"You and %s start from the same camp. Most points wins. " % Net.friend if online else "", left, gun["name"], shell["name"], _wind_side(), ride]
 
 func _may_go(to: Vector3) -> bool:
 	if absf(to.x) > half or absf(to.z) > half:
@@ -1058,73 +1052,22 @@ func _best_rack(kind: String) -> String:
 
 func _prize(b: Bird) -> String:
 	var d := b as Beast
-	var text := "%s, %d kilos" % [_a(d.label), d.kg]
-	if online and not d.marks.is_empty():
-		text += ", %s, %d points" % [_mark_name(d.kind, d.marks[-1][1]), _worth(d.kind, d.kg, d.points, d.marks)["all"]]
-	return text
+	return "%s, %d kilos%s" % [_a(d.label), d.kg, _friend_score(d) if online else ""]
 
-# ---------------------------------------------------------------- points, online
+# ---------------------------------------------------------------- points and tasks
 
-## What it scores: how rare it is, then up to 60 percent more for its weight and the same for its horns or tusks, against
-## the biggest there are of its kind. An animal without horns gets up to 120 percent for weight. Then the shot.
+func _mode() -> String:
+	return "safari"
+
+func _prices() -> Dictionary:
+	return WORTH
+
+func _rack_word(kind: String) -> String:
+	var rack: String = GAME[kind].get("rack", "")
+	return "length" if rack == "body" else rack
+
 static func _worth(kind: String, kilos: int, rack: int, marks: Array) -> Dictionary:
-	var k: Dictionary = GAME[kind]
-	var base: int = WORTH[kind]
-	var has_rack: bool = k.has("rack")
-	var weight := clampf(inverse_lerp(minf(k["kg"][0], k["her_kg"][0]), maxf(k["kg"][1], k["her_kg"][1]), kilos), 0.0, 1.0)
-	var horns := 0.0
-	if has_rack and rack > 0:
-		var hers: Array = k.get("her_points", k["points"])
-		horns = clampf(inverse_lerp(minf(k["points"][0], hers[0]), maxf(k["points"][1], hers[1]), rack), 0.0, 1.0)
-	var out := {"base": base, "weight": _five(base * weight * (0.6 if has_rack else 1.2)), "rack": _five(base * horns * 0.6), "shot": 0}
-	if not marks.is_empty():
-		out["shot"] = _five((base + out["weight"] + out["rack"]) * SHOT_WORTH.get(marks[-1][1], 0.0) * (1.0 if marks.size() == 1 else 0.5))
-	out["all"] = base + out["weight"] + out["rack"] + out["shot"]
-	return out
-
-static func _five(n: float) -> int:
-	return roundi(n / 5.0) * 5
-
-func _tag_text(d: Dictionary) -> String:
-	if was_online and not d.has("told"):
-		var w := _worth(d["kind"], d["kg"], d["points"], d["marks"])
-		var parts := ["%d for %s" % [w["base"], _a(GAME[d["kind"]]["name"])]]
-		for p in [["weight", "its weight"], ["rack", "its " + {"body": "length"}.get(GAME[d["kind"]].get("rack", ""), GAME[d["kind"]].get("rack", ""))], ["shot", "the shot"]]:
-			if w[p[0]] > 0:
-				parts.append("%d for %s" % [w[p[0]], p[1]])
-		d["score"] = "%d points: %s." % [w["all"], ", ".join(parts)]
-	var fresh: bool = not d.has("told")
-	var text := super(d)
-	if d.has("score"):
-		text += " " + d["score"]
-		if fresh:
-			for one in kill_log:
-				if one[0] == d["id"]:
-					one[1] += " " + d["score"]
-	return text
-
-func _award(b: Bird, who: int) -> void:
-	if who > 0 and (who == 1) != Net.host:
-		friend_points += _score(b as Beast, friend_top)
-	super(b, who)
-
-## Yours, which still count if your friend leaves part way and you carry on.
-func _bag(r: Rabbit, far: int, flying: bool) -> void:
-	if was_online:
-		points += _score(r as Beast, top)
-	super(r, far, flying)
-
-func _score(b: Beast, best: Array) -> int:
-	var n: int = _worth(b.kind, b.kg, b.points, b.marks)["all"]
-	if n > best[0]:
-		best[0] = n
-		best[1] = b.label
-	return n
-
-func _standing() -> String:
-	if points == friend_points:
-		return "You are level on %d points each." % points
-	return "%s, %d points to %d." % ["You are winning" if points > friend_points else Net.friend + " is winning", maxi(points, friend_points), mini(points, friend_points)]
+	return _price(GAME[kind], WORTH[kind], kilos, rack, marks)
 
 ## For How to play.
 static func points_help() -> String:
@@ -1207,7 +1150,7 @@ func _end_drive() -> void:
 
 func _finish_day() -> void:
 	phase = "over"
-	day_over.emit(_summary({"mode": "safari", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": PLACE["name"], "knocks": knocks, "driven": driven, "points": points, "friend_points": friend_points, "top": top, "friend_top": friend_top}))
+	day_over.emit(_summary({"mode": "safari", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": PLACE["name"], "knocks": knocks, "driven": driven, "points": points, "friend_points": friend_points, "top": top, "friend_top": friend_top, "tasks": _task_report()}))
 
 func _exit_tree() -> void:
 	Config.save()            # what is left in the tank

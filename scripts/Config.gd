@@ -26,6 +26,10 @@ var safari_records := {}    # kind: [heaviest in kilos, longest horn or tusk in 
 var atv := false            # from the store
 var petrol := 20.0          # litres in its tank
 var cans := 0
+var tasks: Array = []       # the ones you have accepted
+var task_board := {"deer": [], "safari": []}
+var task_log: Array = []    # finished ones, newest first: [level, what it was]
+var tasks_done := 0
 var player_name := ""
 var last_version := ""
 
@@ -65,11 +69,17 @@ func _ready() -> void:
 			for k in kept:
 				if kept[k] is Array and kept[k].size() == 2:
 					get(which)[k] = [int(kept[k][0]), int(kept[k][1])]
+	for which in ["tasks", "task_log"]:
+		var list = c.get_value("s", which, [])
+		set(which, list if list is Array else [])
+	var boards = c.get_value("s", "task_board", {})
+	task_board = boards if boards is Dictionary else {}
+	tasks_done = maxi(0, int(c.get_value("s", "tasks_done", 0)))
 	last_version = str(c.get_value("s", "last_version", ""))
 	player_name = str(c.get_value("s", "player_name", ""))
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "best_deer", "deer_records", "best_safari", "safari_records", "atv", "petrol", "cans", "player_name", "last_version"]:
+	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "best_deer", "deer_records", "best_safari", "safari_records", "atv", "petrol", "cans", "tasks", "task_board", "task_log", "tasks_done", "player_name", "last_version"]:
 		c.set_value("s", k, get(k))
 	c.save(PATH)
