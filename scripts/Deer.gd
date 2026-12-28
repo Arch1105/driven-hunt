@@ -727,9 +727,6 @@ func _group_text(list: Array) -> String:
 		return list[0].label.left(1).to_upper() + list[0].label.substr(1)
 	return NUMBERS[clampi(list.size(), 1, 10)].capitalize() + " " + _kinds()[list[0].kind].get("many", _kinds()[list[0].kind]["name"])
 
-static func _a(name_: String) -> String:
-	return ("an " if name_.left(1) in "aeio" else "a ") + name_
-
 static func _first_big(text: String) -> String:
 	return text.left(1).to_upper() + text.substr(1)
 
@@ -958,7 +955,7 @@ func _best_rack(_kind: String) -> String:
 
 func _prize(b: Bird) -> String:
 	var d := b as Beast
-	return "a %s, %s%d kilos" % [d.label, "%d points, " % d.points if d.points > 0 else "", d.kg]
+	return "%s, %s%d kilos" % [_a(d.label), "%d points, " % d.points if d.points > 0 else "", d.kg]
 
 func _note_big(list: Array, d: Dictionary) -> void:
 	if d["kg"] > list[0]:
@@ -992,6 +989,9 @@ func _find(d: Dictionary) -> String:
 	if heavier or antlers:
 		_records()[d["kind"]] = [maxi(had[0], d["kg"]), maxi(had[1], d["points"])]
 		Config.save()
+	for one in kill_log:
+		if one[0] == d["id"]:
+			one[1] = one[1].replace("Not found yet.", text)
 	return text
 
 ## The deer your friend shot, or one that nobody is here to claim.
@@ -1031,9 +1031,11 @@ func _bag(r: Rabbit, far: int, flying: bool) -> void:
 	by_kind[b.label] = by_kind.get(b.label, 0) + 1
 	if b.faded:
 		Speech.queue("The %s you wounded has died. Follow the blood to find it." % b.label)
+		_log_kill(b.id, "The %s you wounded has died. Not found yet." % b.label)
 		_go_down(b, true)
 		return
 	furthest = maxi(furthest, far)
+	_log_kill(b.id, "You shot %s, %d metres%s. Not found yet." % [_a(b.label), far, ", on the run" if flying else ""])
 	if flying:
 		hopping += 1
 	if b.run > 0.0:

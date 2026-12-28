@@ -59,6 +59,7 @@ func _ready() -> void:
 	var r = m.game.birds[0]; r.ground = m.game.pos + Vector3(0, 0, -30); r.pos = r.ground; r.state = "sit"; r.wait = 9.0
 	await key(KEY_V); expect("describes rabbit", "Rabbit" in Speech.last and "metres" in Speech.last)
 	await key(KEY_T); expect("evening clock", "light left" in Speech.last)
+	await key(KEY_COMMA); expect("no kills yet", "No kills yet" in Speech.last)
 	await key(KEY_SPACE); expect("rifle fires", m.game.shots == 1 and m.game.loaded() == 4)
 	await key(KEY_R); await get_tree().create_timer(3.4).timeout; expect("rifle reloads", m.game.loaded() == 5)
 	await key(KEY_ESCAPE); expect("rabbit pause", get_tree().paused and "Pack up" in m.items); await key(KEY_DOWN); await key(KEY_ENTER); expect("packed up", m.game.phase == "final")
@@ -112,6 +113,12 @@ func _ready() -> void:
 	await get_tree().create_timer(0.3).timeout; expect("clock stops in pause", m.game.time_left == c)
 	await key(KEY_ENTER); expect("resume", not get_tree().paused and m.screen == "game")
 	m.game.downs.append({"pos": m.game.pos + Vector3(12, 0, -8), "label": "hen pheasant"})
+	for w in ["hen pheasant", "woodcock", "cock pheasant"]:
+		m.game.spawn("pheasant", true, 0, "left"); m.game.birds[-1].label = w; m.game._last_hit_at = -99.0; m.game._kill(m.game.birds[-1])
+	m.game.falling.clear()
+	await key(KEY_COMMA); expect("comma is the newest", "a cock pheasant. 3 of 3" in Speech.last)
+	await key(KEY_COMMA); expect("comma goes back", "a woodcock. 2 of 3" in Speech.last); await key(KEY_COMMA); await key(KEY_COMMA); expect("stops at the oldest", "a hen pheasant. 1 of 3" in Speech.last)
+	await key(KEY_PERIOD); expect("full stop goes forward", "a woodcock. 2 of 3" in Speech.last); await key(KEY_PERIOD); await key(KEY_PERIOD); expect("stops at the newest", "3 of 3" in Speech.last)
 	await key(KEY_Q); await get_tree().create_timer(4.5).timeout; expect("dog fetches", m.game.picked == 1)
 	m.game.time_left = 0.05; await get_tree().create_timer(0.2).timeout; expect("results and next peg 10", "with 2 shots" in Speech.last and "peg 10" in Speech.last)
 	m.game.drive = 5; m.game.phase = "final"; await key(KEY_ENTER); await get_tree().create_timer(0.2).timeout

@@ -1142,7 +1142,7 @@ func where_am_i() -> void:
 	for i in _map_camps.size():
 		if _flat(_map_camps[i], pos) < _flat(_map_camps[camp], pos):
 			camp = i
-	Speech.now("In the %s, facing %s, %s%s, on %s.%s The wind is blowing %s. %s camp is %s.%s" % [land["name"], facing, POSTURE[stance], ", hidden" if _hid and stance != SIT else "", under, lie, _wind_side(),
+	Speech.now("In the %s, facing %s, %s%s, on %s.%s%s The wind is blowing %s. %s camp is %s.%s" % [land["name"], facing, POSTURE[stance], ", hidden" if _hid and stance != SIT else "", under, lie, " Rifle %s." % ("level" if absf(pitch) < 1.0 else "%d degrees %s" % [roundi(absf(pitch)), "up" if pitch > 0.0 else "down"]) if stance != RIDE else "", _wind_side(),
 		LANDS[camp]["name"].left(1).to_upper() + LANDS[camp]["name"].substr(1), _direction(_map_camps[camp]) if _flat(_map_camps[camp], pos) > 5.0 else "here", " " + _petrol_text() if stance == RIDE else ""])
 
 func _petrol_text() -> String:

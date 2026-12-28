@@ -18,6 +18,8 @@ var idle := 0.0
 var near := 0.0
 var ground := 2
 var marks := ""
+var kills := []
+var score := []
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	who = a[0]; Net.port = int(a[1]); modes = a[2].split(","); minutes = int(a[3]); file = a[6]
@@ -62,6 +64,7 @@ func _process(d: float) -> void:
 			idle += d
 			if idle > 0.6:
 				idle = 0.0; rounds += 1
+				print("KILLS %s %d logged, score %s, %s; last: %s" % [who, kills.size(), score, "right" if kills.size() == score[0] + score[1] else "WRONG", kills.slice(-3).map(func(k): return k[1])])
 				print("DUO %s results: %s" % [who, m.items]); print("   ", Speech.last.left(330))
 				if rounds >= modes.size(): m = null; get_tree().create_timer(0.8).timeout.connect(finish); return
 				pick(0)
@@ -71,6 +74,7 @@ func _process(d: float) -> void:
 	if g != seen_game:
 		seen_game = g; last_mark = 0; Engine.time_scale = speed; Engine.max_fps = 120
 		if modes[rounds] == "pheasant": g.drive_seconds = 25.0
+	kills = g.kill_log; score = [g.hits, g.friend_hits]
 	g.aim_in = Vector2.ZERO
 	if g is Deer and g.phase == "drive": _stalk(g)
 	if g.phase == "walk" and not g is Rabbits:

@@ -614,6 +614,7 @@ func _bag(b: Rabbit, far: int, flying: bool) -> void:
 	if how != "":
 		hopping += 1
 	Speech.queue("Rabbit down, %d metres.%s" % [far, how])
+	_log_kill(b.id, "You shot a rabbit, %d metres.%s" % [far, how])
 
 ## Quiet rifles only upset the rabbits nearby. A loud one clears the field.
 func _shot_heard(loud: float, at: Vector3) -> void:

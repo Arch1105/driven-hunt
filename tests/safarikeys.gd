@@ -32,7 +32,9 @@ func _ready() -> void:
 	await hear("not at speed", KEY_M, "Slow down first"); await key(KEY_N); await get_tree().create_timer(2.5).timeout; expect("stopped", absf(g._speed) < 0.1)
 	Config.petrol = 5.0; await hear("pours a can", KEY_P, "pour in a can"); await get_tree().create_timer(5.6).timeout; expect("fuller", Config.cans == 5 and Config.petrol > 14.5 and g._engine.size() == 2)
 	await hear("petrol in the score", KEY_T, "petrol"); await hear("where am I", KEY_C, "camp is")
+	expect("no rifle while riding", not "Rifle" in Speech.last)
 	await hear("off", KEY_M, "You get off"); expect("engine off", g._engine.is_empty() and g.stance == Rabbits.STAND)
+	g.pitch = 7.0; await hear("rifle up", KEY_C, "Rifle 7 degrees up"); g.pitch = -4.0; await hear("rifle down", KEY_C, "Rifle 4 degrees down"); g.pitch = 0.0; await hear("rifle level", KEY_C, "Rifle level")
 	await tap(JOY_BUTTON_LEFT_SHOULDER); expect("controller gets on", g.stance == Rabbits.RIDE); await tap(JOY_BUTTON_DPAD_UP); expect("controller camps", "camp, " in Speech.last); await tap(JOY_BUTTON_LEFT_SHOULDER); expect("controller gets off", g.stance == Rabbits.STAND)
 	await hear("water", KEY_U, "metres"); await hear("salt lick", KEY_O, "alt lick, "); await hear("lookout", KEY_H, "ookout, "); await hear("cover", KEY_F, "metres"); await hear("next call", KEY_J, "."); await key(KEY_K); expect("call blown", g._call_wait > 0.0)
 	g.pos = g._down(g._nearest(g.seats)); await hear("up the lookout", KEY_E, "climb into the lookout"); await get_tree().create_timer(2.1).timeout; await key(KEY_E); await get_tree().create_timer(1.8).timeout
@@ -50,7 +52,7 @@ func _ready() -> void:
 		if g.loaded() == 0: await key(KEY_R); await get_tree().create_timer(4.0).timeout
 	expect("elephant shot", g.hits == 1); await get_tree().create_timer(12.0).timeout
 	expect("it falls", g.downs.size() == 1); g.set_stance(Rabbits.STAND); g.pos = g._down(g.downs[0]["pos"] + Vector3(3, 0, 0)); await get_tree().create_timer(0.5).timeout
-	expect("size told", Speech.log_lines.slice(-6).any(func(l): return "tusks" in l and "kilos" in l and "Your first elephant" in l)); await hear("tagged", KEY_E, "You tag the")
+	expect("size told", Speech.log_lines.slice(-6).any(func(l): return "tusks" in l and "kilos" in l and "Your first elephant" in l)); await hear("kill history", KEY_COMMA, "You shot a"); expect("history has the size", "kilos" in Speech.last and "1 of 1" in Speech.last and not "Not found" in Speech.last); await hear("tagged", KEY_E, "You tag the")
 	await key(KEY_ESCAPE); await key(KEY_DOWN); await key(KEY_ENTER); expect("packed up", g.phase == "final" and "1 animal with" in Speech.last)
 	await key(KEY_ENTER); await get_tree().create_timer(0.3).timeout; expect("results", m.screen == "results" and m.items[0] == "Animals shot: 1" and Config.best_safari == 1); print("   ", Speech.last, m.items)
 	await key(KEY_ENTER); for i in 8: await key(KEY_DOWN)

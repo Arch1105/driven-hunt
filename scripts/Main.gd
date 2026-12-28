@@ -42,6 +42,7 @@ const HELP := [
 	"On safari together you both start at the savanna camp, each with your own ATV if you have one, and hear each other's engines. It lasts from 5 to 60 minutes.",
 	"Hunting rabbits together, you can go anywhere. The rabbits notice both of you, so your friend's noise can spoil your shot. C says where your friend is. The rifle will not fire if your friend is in front of it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
+	"If you miss hearing about a kill, press comma. It tells you the newest kill, and pressing it again goes back through the older ones. Full stop goes forward again. This works in every mode, and online it has your friend's kills as well as yours. For deer and safari animals it also tells you the size, once you have found them.",
 	"Choose Check for updates in the main menu to get the newest version. The game downloads it, closes, and opens again by itself.",
 	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird, rabbit or deer, and A is Enter. With a rifle, left trigger holds your breath and the right shoulder button changes between standing, kneeling and lying down. For deer, the direction pad scans for tracks with up, blows the call with down, and finds water with left and a feeder with right. Pushing in the right stick walks, and pushing in the left stick gets into a seat. On safari, the left shoulder button is the ATV. While you ride it, up goes through the camps and down pours petrol.",
 ]
@@ -998,4 +999,6 @@ func _game_key(key: Key) -> void:
 		KEY_P: if game is Safari: game.refuel()
 		KEY_Y: if game is Safari: game.find_camp()
 		KEY_L: Speech.repeat_last()
+		KEY_COMMA: game.look_back(-1)
+		KEY_PERIOD: game.look_back(1)
 		KEY_ESCAPE: _pause()

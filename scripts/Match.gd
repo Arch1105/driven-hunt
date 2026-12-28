@@ -139,6 +139,8 @@ var _friend_step := 0.0
 var _me_ready := false
 var _friend_is_ready := false
 var _send_in := 0.0
+var kill_log: Array = []         # [which one, what to say] for every kill by you or your friend, oldest first
+var _log_at := 0                 # where comma and full stop have got to
 var _packer := ""               # the friend, if they ended it early
 
 var dog_pos := Vector3.ZERO
@@ -625,6 +627,7 @@ func _kill(b: Bird) -> void:
 	drive_hits += 1
 	by_kind[b.kind] = by_kind.get(b.kind, 0) + 1
 	_drop(b, true)
+	_log_kill(b.id, "You shot %s.%s" % [_prize(b), " A right and left!" if _clock - _last_hit_at < 2.5 else ""])
 	if _clock - _last_hit_at < 2.5:
 		Speech.queue("%s down. A right and left!" % b.label.capitalize())
 		_last_hit_at = -99.0
@@ -1243,9 +1246,26 @@ func _award(b: Bird, who: int) -> void:
 		friend_drive_hits += 1
 		_drop(b, false)
 		Speech.queue("%s got %s." % [Net.friend, _prize(b)])
+		_log_kill(b.id, "%s got %s." % [Net.friend, _prize(b)])
 
 func _prize(b: Bird) -> String:
-	return "a " + b.label
+	return _a(b.label)
+
+static func _a(name_: String) -> String:
+	return ("an " if name_.left(1).to_lower() in "aeio" else "a ") + name_
+
+## Remembers a kill, so it can be heard again. The next comma always starts from the newest.
+func _log_kill(id: int, text: String) -> void:
+	kill_log.append([id, text])
+	_log_at = kill_log.size()
+
+## Comma goes back through the kills, and full stop goes forward again.
+func look_back(by: int) -> void:
+	if kill_log.is_empty():
+		Speech.now("No kills yet.")
+		return
+	_log_at = clampi(_log_at + by, 0, kill_log.size() - 1)
+	Speech.now("%s %d of %d." % [kill_log[_log_at][1], _log_at + 1, kill_log.size()])
 
 func _on_friend_shot(which: int, with_load: String) -> void:
 	if phase != "drive":
