@@ -1238,7 +1238,10 @@ func _award(b: Bird, who: int) -> void:
 		friend_hits += 1
 		friend_drive_hits += 1
 		_drop(b, false)
-		Speech.queue("%s got a %s." % [Net.friend, b.label])
+		Speech.queue("%s got %s." % [Net.friend, _prize(b)])
+
+func _prize(b: Bird) -> String:
+	return "a " + b.label
 
 func _on_friend_shot(which: int, with_load: String) -> void:
 	if phase != "drive":

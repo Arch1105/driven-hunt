@@ -22,12 +22,16 @@ const HELP := [
 	"U tells you the nearest water, O the nearest feeder, H the nearest high seat, and F the nearest place to hide. Press the same key again to turn and face it, or N to walk there. When you are at a high seat, E climbs in, and E climbs down again. From a seat you are hidden, steady, and see further, and your scent does not carry as far.",
 	"K blows your deer call, and J changes which call it is. Use the one for the kind of deer you want. If they believe it they come to look for you, but some circle round to smell you first. Call too often and they stop believing it. Feeders throw out corn now and then, and the deer know that sound.",
 	"Deer smell you from a long way off if the wind blows from you to them, hear you on noisy ground, and see you move. You are told when deer come into sight. Then kneel or crawl. A stamp or a snort means they are suspicious, so keep still until they settle. In the mountains, the ridges hide you from them, and them from you.",
-	"A deer often runs on a little way after it is hit. Q says where it fell. Walk there and press E to tag it. Small rifles must be close for a big stag. V tells you what you can see, and whether it is too far.",
+	"A deer does not always drop where it stood. If it leaps forward and runs, you hit it well, and it will fall before long. If it hunches its back or stumbles, it is only wounded. Press N to walk to where you hit it, then G to find the blood, and keep pressing N to follow the trail.",
+	"Bright, frothy blood means it is as good as dead. Dark blood means it is badly hurt. It will lie down and die if you leave it a few minutes, but it runs again if you push it. Spots of blood mean a leg wound. That deer can still get away, so creep after it and finish it off. A second shot nearly always does it. The bleeding stops in the end, and then it has escaped.",
+	"Steady shots at a deer standing still, well inside your rifle's reach, nearly always kill cleanly. Long shots, running deer, and small rifles on big deer leave more of them wounded. Q takes you back to the last one you hit. Walk up to it and press E to tag it.",
+	"Every deer has its own weight, and the males have their own number of antler points. V tells you how big one looks before you shoot, and counts the points if you are close enough. When you find it you are told its weight and points, and any new record. Deer records in the main menu keeps your best of each kind.",
+	"There are eleven kinds of deer, in eight places. Elk and moose are enormous, and need a powerful rifle and a close shot. Your calls change with the place, so J only goes through the ones that work there.",
 	"Every kind sounds different. Teal whistle and come fast and low. Goldeneye wings whistle. Wigeon give a long whistle. Geese can be heard from far away. V tells you what is nearest and how far it is.",
 	"Q sends your dog to fetch a bird. E picks one up yourself if you walk to it.",
 	"To play online, both players need to be on the same home network. One chooses Create a game and reads out the code. The other chooses Join a game and types it. Then the one who created it chooses pheasants, duck, rabbits or deer. Whoever hits a bird or a rabbit first gets it. When it is over, press Enter to shoot again together without a new code.",
 	"Online, you each use the gun and ammunition you picked in the main menu, and you hear each other's guns. A small gun swings faster but needs better aim and does not reach as far. For duck and rabbits you choose 3, 5 or 10 minutes, or no time limit. Pheasants are a full day of six drives.",
-	"Stalking deer together lasts 3, 5, 10, 20 or 30 minutes. You start a long way apart, and may end up after the same deer. You hear each other's shots and deer calls, so not every roar is a stag. You are only told where your friend is if you can see them.",
+	"Stalking deer together lasts 3, 5, 10, 20 or 30 minutes. You start a long way apart, and may end up after the same deer. You hear each other's shots and deer calls, so not every roar is a stag. You both see the same blood, and whoever finishes a wounded deer gets it. You are only told where your friend is if you can see them.",
 	"Hunting rabbits together, you can go anywhere. The rabbits notice both of you, so your friend's noise can spoil your shot. C says where your friend is. The rifle will not fire if your friend is in front of it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
 	"Choose Check for updates in the main menu to get the newest version. The game downloads it, closes, and opens again by itself.",
@@ -40,7 +44,7 @@ const MODES := ["Pheasant shoot", "Duck flighting", "Rabbit hunting", "Deer stal
 const MENU_SOUND := ["amb_field", "amb_wind"]
 
 # Main menu places
-enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_DEER, M_ONLINE, M_SETTINGS, M_HELP, M_UPDATE, M_EXIT}
+enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_DEER, M_RECORDS, M_ONLINE, M_SETTINGS, M_HELP, M_UPDATE, M_EXIT}
 
 var screen := ""
 var items: Array = []
@@ -127,7 +131,7 @@ func _draw_menu() -> void:
 	_body.text = t
 
 func _main_menu(intro := "", at := 0) -> void:
-	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Deer stalking", "Play online with a friend", "Settings", "How to play", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
+	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Deer stalking", "Deer records", "Play online with a friend", "Settings", "How to play", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
 
 enum {S_LEVEL, S_GUIDE, S_CLICKS, S_REACH, S_BACK, S_GAME, S_TEST, S_NAME, S_DONE}
 
@@ -181,6 +185,7 @@ func _choose() -> void:
 				M_DUCK: _sites()
 				M_RABBIT: _fields()
 				M_DEER: _grounds()
+				M_RECORDS: _records()
 				M_ONLINE:
 					if Config.player_name == "":
 						_type("first_name", "Type your name, then press Enter. Your friend will hear it.")
@@ -270,7 +275,7 @@ func _choose() -> void:
 				_headphone_test()
 			else:
 				_change(1)
-		"help": _move(1)
+		"help", "records": _move(1)
 		"checking": _back()
 		"offer":
 			if index == 0:
@@ -338,6 +343,7 @@ func _back() -> void:
 			_main_menu()
 		"settings": _main_menu("", M_SETTINGS)
 		"help": _main_menu("", M_HELP)
+		"records": _main_menu("", M_RECORDS)
 		"online": _main_menu("", M_ONLINE)
 		"checking", "offer":
 			_asked = false
@@ -394,6 +400,30 @@ func _fields(at := -1) -> void:
 	for p in Rabbits.PLACES:
 		list.append("%s. %s" % [p["name"], p["about"]])
 	_show("fields", "Rabbit stalking", list, "Rabbit stalking. Choose where to go. ", _field if at < 0 else at)
+
+## The biggest of each kind you have shot, alone or online.
+func _records() -> void:
+	var top := [0, "", 0, ""]
+	var list := []
+	for k in Deer.KINDS:
+		var name: String = Deer.KINDS[k]["name"]
+		var best: Array = Config.deer_records.get(k, [])
+		if best.is_empty():
+			list.append("%s: none yet" % (name.left(1).to_upper() + name.substr(1)))
+			continue
+		list.append("%s: heaviest %d kilos, %s" % [name.left(1).to_upper() + name.substr(1), best[0], "most antler points %d" % best[1] if best[1] > 0 else "no antlers yet"])
+		if best[0] > top[0]:
+			top[0] = best[0]
+			top[1] = name
+		if best[1] > top[2]:
+			top[2] = best[1]
+			top[3] = name
+	if top[0] > 0:
+		list.push_front("Heaviest of all: %s, %d kilos" % [top[1], top[0]])
+	if top[2] > 0:
+		list.insert(1, "Most antler points of all: %s, %d" % [top[3], top[2]])
+	list.append("Most deer in one stalk: %d" % Config.best_deer)
+	_show("records", "Deer records", list, "Deer records. Up and down arrows move through them, Escape goes back. ")
 
 func _grounds() -> void:
 	var list := []
@@ -723,6 +753,12 @@ func _finish(s: Dictionary) -> void:
 	var what := "Rabbits" if rabbits else ("Deer" if deer else "Birds")
 	var how_many := func(n: int) -> String: return Deer._deer(n) if deer else Match._count(n, what.to_lower().trim_suffix("s"))
 	var list := ["%s shot: %d" % [what, s["hits"]], "Shots fired: %d, %d percent hit" % [s["shots"], pct], "%s: %d" % ["Deer you tagged" if deer else what + " picked up", s["picked"]]]
+	for who in ([["", s["biggest"]]] + ([[s["friend"], s["friend_biggest"]]] if s["online"] else []) if deer else []):
+		var whose: String = "Your" if who[0] == "" else who[0] + "'s"
+		if who[1][0] > 0:
+			list.append("%s heaviest: %s, %d kilos" % [whose, who[1][1], who[1][0]])
+		if who[1][2] > 0:
+			list.append("%s most antler points: %d, on a %s" % [whose, who[1][2], who[1][3]])
 	for k in s["kinds"]:
 		list.append("%s: %d" % [k.left(1).to_upper() + k.substr(1), s["kinds"][k]])
 	if s["online"]:
@@ -742,6 +778,7 @@ func _finish(s: Dictionary) -> void:
 		list.append("Shot on the run: %d" % s["moving"])
 		if s["furthest"] > 0:
 			list.append("Longest shot: %d metres" % s["furthest"])
+		list.append("Wounded and lost: %d" % s["lost"])
 		list.append("Deer you saw: %d" % s["seen"])
 		list.append("Herds that answered your call: %d" % s["came"])
 	for i in s["history"].size():

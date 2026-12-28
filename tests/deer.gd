@@ -9,7 +9,7 @@ func _ready() -> void:
 	var out := []; g.day_over.connect(func(s): out.append(s)); g.begin()
 	var dt := 1.0 / 30; var t := 0.0; var n := 0; var log := []; var last := {}; var states := {}; var old := {}; var jump := 0.0
 	var next := 0.0; var loops := 0; var insight := 0.0; var reach := 0.0; var firsts := []; var sat := 0.0; var fled := 0; var plans := {}; var near := INF; var acts := {}
-	var start := ""
+	var start := ""; var chased := 0.0; var wounds := 0; var had := {}
 	for h in g.herds.values(): start += "%s %dm, " % [h["kind"], g._flat(h["at"], g.pos)]
 	while out.is_empty() and t < minutes * 60.0 + 30.0:
 		n += 1; t += dt
@@ -33,7 +33,15 @@ func _ready() -> void:
 			elif t > next and g.phase == "drive":
 				next = t + 1.5
 				acts[how] = acts.get(how, 0) + 1
-				if how == "track" and g._walk_to == null:
+				if how != "still" and (not g.strikes.is_empty() or g._asked.has("blood")) and g.stance != Rabbits.SIT:
+					if g._walk_to == null:
+						if g.stance != Rabbits.STAND and not any: g.set_stance(Rabbits.STAND)
+						chased += 1.5
+						if not g._asked.has("blood") and not g._asked.has("struck"): g.send_dog()
+						elif g._asked.has("blood"): g._scan_wait = 0.0; g.scan()
+						if chased > 150.0: chased = 0.0; g.strikes.clear(); g._asked = {}
+						else: g.go_to_peg()
+				elif how == "track" and g._walk_to == null:
 					if g.stance != Rabbits.STAND and not any: g.set_stance(Rabbits.STAND)
 					g._scan_wait = 0.0; g.scan()
 					if Speech.last.begins_with("No tracks") or Speech.last.contains("Too old") or Speech.last.contains("stops here"):
@@ -64,6 +72,8 @@ func _ready() -> void:
 		g.step(dt)
 		if g.hits > h0: firsts.append(roundi(t))
 		if g.phase != "drive": continue
+		for w in g._wounded:
+			if not had.has(w): had[w] = true; wounds += 1
 		for h in g.herds.values():
 			plans[h["plan"]] = plans.get(h["plan"], 0) + 1
 			if h["plan"] == "flee" and old.get(h["id"], "") != "flee": fled += 1
@@ -82,11 +92,12 @@ func _ready() -> void:
 	for k in plans: total += plans[k]
 	for k in plans: plans[k] = "%d%%" % roundi(100.0 * plans[k] / total)
 	print("DEER %s | %s | %s %d min, %s | hits %d shots %d at %s | sighted %d herd animals, in sight %.0fs, in reach %.0fs, nearest %.0fm | answered calls %d | fled %d | %s | herds %s | fastest %.1f m/s | loops %d" % [Config.DIFFICULTIES[Config.difficulty], g.gun_text().left(34), g._place()["name"], minutes, how, g.hits, g.shots, firsts, g.seen, insight, reach, near, g.came, fled, states, plans, jump, loops])
+	print("  WOUND wounded %d, healed %d, still out %d, found %d of %d, blood drops %d, biggest %s" % [wounds, g.ended.values().count("healed"), g._wounded.size(), g.downs.filter(func(d): return d["known"]).size(), g.downs.size(), g.blood.size(), g.biggest])
 	print("  start: ", start)
 	var tracks := g.tracks.size()
 	g.free()
 	var left := 0
 	for v in Sfx.voices: left += int(v.owned)
 	print("  tracks %d, loops left over %d, %s" % [tracks, left, out])
-	for l in Speech.log_lines.slice(0, 40): print("  SAY ", l)
+	for l in Speech.log_lines: print("  SAY ", l)
 	get_tree().quit(0 if out.size() == 1 and left == 0 else 1)

@@ -550,12 +550,7 @@ func _strike(s: Dictionary) -> void:
 	chance *= 1.0 - 0.7 * smoothstep(reach * 0.75, reach * 1.1, to.length())
 	if randf() < chance:
 		_claims[b.id] = [roundi(to.length()), s["flying"]]
-		if not online:
-			_kill(b)
-		elif Net.host:
-			_settle(b.id, 1)
-		else:
-			Net.send("claim", [b.id])
+		_connect(b, to.length() / reach, err / tol, s["flying"])
 		return
 	_dust(s)
 	var near: float = clampf(1.0 - err / 8.0, 0.0, 1.0)
@@ -575,6 +570,15 @@ func _strike(s: Dictionary) -> void:
 	else:
 		var a := wrapf(atan2(s["dir"].x, -s["dir"].z) - atan2(to.x, -to.z), -PI, PI)
 		Speech.queue("Missed, to the right." if a > 0.0 else "Missed, to the left.")
+
+## The bullet has hit. off is 0 for dead centre and about 1 at the edge, far is 1 at the end of the rifle's reach.
+func _connect(b: Rabbit, _far: float, _off: float, _moving: bool) -> void:
+	if not online:
+		_kill(b)
+	elif Net.host:
+		_settle(b.id, 1)
+	else:
+		Net.send("claim", [b.id])
 
 func _dust(s: Dictionary) -> void:
 	var p: Vector3 = s["from"] + s["dir"] * s["far"]

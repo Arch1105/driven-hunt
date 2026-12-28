@@ -20,6 +20,7 @@ var best := 0
 var best_flight := 0
 var best_rabbits := 0
 var best_deer := 0
+var deer_records := {}      # kind: [heaviest in kilos, most antler points]
 var player_name := ""
 var last_version := ""
 
@@ -49,11 +50,16 @@ func _ready() -> void:
 	best_flight = int(c.get_value("s", "best_flight", 0))
 	best_rabbits = int(c.get_value("s", "best_rabbits", 0))
 	best_deer = int(c.get_value("s", "best_deer", 0))
+	var kept = c.get_value("s", "deer_records", {})
+	if kept is Dictionary:
+		for k in kept:
+			if kept[k] is Array and kept[k].size() == 2:
+				deer_records[k] = [int(kept[k][0]), int(kept[k][1])]
 	last_version = str(c.get_value("s", "last_version", ""))
 	player_name = str(c.get_value("s", "player_name", ""))
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "best_deer", "player_name", "last_version"]:
+	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "best_deer", "deer_records", "player_name", "last_version"]:
 		c.set_value("s", k, get(k))
 	c.save(PATH)

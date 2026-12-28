@@ -10,7 +10,7 @@ const GROUNDS := [
 		"cover": "holly", "seat": "high seat", "water": "woodland stream", "herds": {"fallow": 3, "roe": 3, "muntjac": 3}, "loud": 1.25,
 		"sound": ["amb_oakwood"], "life": [["jay", 4], ["nuthatch", 3], ["robin", 3], ["woodpecker", 2], ["squirrel", 3], ["owl", 2], ["pigeon", 2]]},
 	{"name": "Pine forest", "about": "Wind in tall pines. Soft needles are quiet to stalk on, but the trees are thick and you cannot see far. Red, sika and roe.", "ground": "needles", "feet": "wood", "sight": 88.0, "trees": 0.38, "hills": 5.0,
-		"cover": "young pines", "seat": "high seat", "water": "forest pool", "herds": {"sika": 4, "roe": 3, "red": 2}, "loud": 0.6,
+		"cover": "young pines", "seat": "high seat", "water": "forest pool", "lapping": true, "herds": {"sika": 4, "roe": 3, "red": 2}, "loud": 0.6,
 		"sound": ["amb_pines"], "life": [["goldcrest", 3], ["coaltit", 4], ["blackwp", 2], ["squirrel", 2], ["raven", 1], ["caper", 1], ["owl", 1]]},
 	{"name": "Highland glen", "about": "Open heather hillside in the rut, with stags roaring. You can see a long way, and so can they. Red deer, and a few roe by the burn.", "ground": "heather", "feet": "soft", "sight": 195.0, "trees": 0.0, "hills": 11.0,
 		"cover": "peat bank", "seat": "stone shooting butt", "water": "burn", "herds": {"red": 4, "roe": 2}, "loud": 0.95,
@@ -21,14 +21,29 @@ const GROUNDS := [
 	{"name": "River meadows", "about": "Damp grass, reeds and small woods beside the river. Quiet walking. Roe, fallow and muntjac out feeding.", "ground": "grass", "feet": "soft", "sight": 140.0, "trees": 0.15, "hills": 1.5,
 		"cover": "reeds", "seat": "high seat", "water": "river bank", "herds": {"roe": 4, "fallow": 3, "muntjac": 2}, "loud": 0.8,
 		"sound": ["amb_meadows"], "life": [["heron", 2], ["snipe", 2], ["curlew", 2], ["robin", 3], ["redwing", 3], ["rooks", 2], ["waterrail", 1]]},
+	{"name": "Rocky Mountains", "about": "Golden aspens and mountain meadows, with bull elk bugling. Elk, mule deer and white-tailed deer. Elk are very big, so bring a rifle with enough power.", "ground": "grass", "feet": "soft", "sight": 170.0, "trees": 0.17, "hills": 15.0,
+		"cover": "fallen aspens", "seat": "tree stand", "water": "mountain creek", "herds": {"elk": 4, "mule": 3, "whitetail": 2}, "loud": 0.9,
+		"sound": ["amb_aspens"], "life": [["steller", 4], ["nutcracker", 3], ["chickadee", 3], ["raven", 2], ["eagle", 1]]},
+	{"name": "Northern lake forest", "about": "Spruce and birch around a wild lake, where loons call. Moose, the biggest deer in the world, and white-tailed deer. Soft moss is quiet to walk on, but you cannot see far.", "ground": "needles", "feet": "wood", "sight": 110.0, "trees": 0.3, "hills": 3.5,
+		"cover": "young spruces", "seat": "tree stand", "water": "lake shore", "lapping": true, "herds": {"moose": 4, "whitetail": 5}, "loud": 0.65,
+		"sound": ["amb_northwoods"], "life": [["loon", 5], ["bluejay", 3], ["barred", 2], ["chickadee", 2], ["raven", 1]]},
+	{"name": "Australian bush", "about": "Dry gum leaves and bark that crackle underfoot, with kookaburras laughing. Sambar, chital, fallow and a few red deer.", "ground": "leaves", "feet": "wood", "sight": 125.0, "trees": 0.24, "hills": 9.0,
+		"cover": "wattle bushes", "seat": "high seat", "water": "billabong", "lapping": true, "herds": {"sambar": 3, "chital": 3, "fallow": 2, "red": 1}, "loud": 1.2,
+		"sound": ["amb_gumtrees"], "life": [["kookaburra", 4], ["ausmagpie", 3], ["whipbird", 2], ["currawong", 3], ["cockatoo", 2], ["bellbird", 2]]},
 ]
 ## tough: how much power it takes. chest: how high off the ground to aim. keen: how sharp its senses are.
 const KINDS := {
-	"red": {"name": "red deer", "male": "red stag", "female": "red hind", "group": [2, 4], "tough": 1.3, "chest": 1.0, "keen": 1.05, "voice": "deer_red", "alarm": "deer_red_bark", "speaks": 0.75, "carry": 48.0},
-	"fallow": {"name": "fallow deer", "male": "fallow buck", "female": "fallow doe", "group": [2, 4], "tough": 0.95, "chest": 0.75, "keen": 1.0, "voice": "deer_fallow", "alarm": "deer_snort", "speaks": 0.6, "carry": 30.0},
-	"sika": {"name": "sika deer", "male": "sika stag", "female": "sika hind", "group": [2, 3], "tough": 1.05, "chest": 0.75, "keen": 1.15, "voice": "deer_sika", "alarm": "deer_sika_bark", "speaks": 0.55, "carry": 42.0},
-	"roe": {"name": "roe deer", "male": "roebuck", "female": "roe doe", "group": [1, 3], "tough": 0.6, "chest": 0.55, "keen": 1.0, "voice": "deer_roe", "alarm": "deer_roe_bark", "speaks": 0.2, "carry": 26.0},
-	"muntjac": {"name": "muntjac", "male": "muntjac buck", "female": "muntjac doe", "group": [1, 2], "tough": 0.5, "chest": 0.42, "keen": 0.85, "voice": "deer_muntjac", "alarm": "deer_muntjac", "speaks": 0.4, "carry": 26.0},
+	"red": {"name": "red deer", "male": "red stag", "female": "red hind", "group": [2, 4], "kg": [115, 230], "her_kg": [75, 125], "points": [4, 17], "tough": 1.3, "chest": 1.0, "keen": 1.05, "voice": "deer_red", "alarm": "deer_red_bark", "speaks": 0.75, "carry": 48.0},
+	"fallow": {"name": "fallow deer", "male": "fallow buck", "female": "fallow doe", "group": [2, 4], "kg": [55, 100], "her_kg": [32, 55], "points": [4, 24], "tough": 0.95, "chest": 0.75, "keen": 1.0, "voice": "deer_fallow", "alarm": "deer_snort", "speaks": 0.6, "carry": 30.0},
+	"sika": {"name": "sika deer", "male": "sika stag", "female": "sika hind", "group": [2, 3], "kg": [42, 78], "her_kg": [28, 46], "points": [2, 10], "tough": 1.05, "chest": 0.75, "keen": 1.15, "voice": "deer_sika", "alarm": "deer_sika_bark", "speaks": 0.55, "carry": 42.0},
+	"roe": {"name": "roe deer", "male": "roebuck", "female": "roe doe", "group": [1, 3], "kg": [17, 31], "her_kg": [15, 27], "points": [2, 7], "tough": 0.6, "chest": 0.55, "keen": 1.0, "voice": "deer_roe", "alarm": "deer_roe_bark", "speaks": 0.2, "carry": 26.0},
+	"muntjac": {"name": "muntjac", "male": "muntjac buck", "female": "muntjac doe", "group": [1, 2], "kg": [11, 19], "her_kg": [9, 16], "points": [2, 2], "tough": 0.5, "chest": 0.42, "keen": 0.85, "voice": "deer_muntjac", "alarm": "deer_muntjac", "speaks": 0.4, "carry": 26.0},
+	"elk": {"name": "elk", "male": "bull elk", "female": "cow elk", "group": [2, 4], "kg": [230, 440], "her_kg": [190, 290], "points": [4, 16], "tough": 1.7, "chest": 1.25, "keen": 1.05, "voice": "deer_elk", "alarm": "deer_elk_bark", "speaks": 0.75, "carry": 50.0},
+	"moose": {"name": "moose", "male": "bull moose", "female": "cow moose", "group": [1, 2], "kg": [340, 640], "her_kg": [280, 430], "points": [4, 30], "tough": 2.0, "chest": 1.5, "keen": 0.85, "voice": "deer_moose", "alarm": "deer_moose_bark", "speaks": 0.6, "carry": 38.0},
+	"whitetail": {"name": "white-tailed deer", "male": "white-tailed buck", "female": "white-tailed doe", "group": [1, 3], "kg": [55, 140], "her_kg": [38, 80], "points": [2, 18], "tough": 0.9, "chest": 0.75, "keen": 1.2, "voice": "deer_whitetail", "alarm": "deer_whitetail_bark", "speaks": 0.3, "carry": 26.0},
+	"mule": {"name": "mule deer", "male": "mule deer buck", "female": "mule deer doe", "group": [2, 4], "kg": [60, 150], "her_kg": [42, 80], "points": [2, 14], "tough": 1.0, "chest": 0.8, "keen": 1.05, "voice": "deer_mule", "alarm": "deer_snort", "speaks": 0.3, "carry": 26.0},
+	"chital": {"name": "chital", "male": "chital stag", "female": "chital hind", "group": [2, 5], "kg": [55, 98], "her_kg": [30, 52], "points": [2, 8], "tough": 0.9, "chest": 0.7, "keen": 1.1, "voice": "deer_chital", "alarm": "deer_chital_bark", "speaks": 0.6, "carry": 34.0},
+	"sambar": {"name": "sambar", "male": "sambar stag", "female": "sambar hind", "group": [1, 2], "kg": [160, 310], "her_kg": [110, 210], "points": [2, 8], "tough": 1.55, "chest": 1.0, "keen": 1.2, "voice": "deer_sambar", "alarm": "deer_sambar_bark", "speaks": 0.45, "carry": 38.0},
 }
 const CALLS := [
 	{"kind": "red", "name": "Stag roar, for red deer", "sound": "deer_red"},
@@ -36,6 +51,12 @@ const CALLS := [
 	{"kind": "sika", "name": "Stag whistle, for sika deer", "sound": "deer_sika"},
 	{"kind": "roe", "name": "Doe squeak, for roe deer", "sound": "call_squeak"},
 	{"kind": "muntjac", "name": "Muntjac bark", "sound": "deer_muntjac"},
+	{"kind": "elk", "name": "Bugle, for elk", "sound": "deer_elk"},
+	{"kind": "moose", "name": "Cow moan, for moose", "sound": "call_moose"},
+	{"kind": "whitetail", "name": "Doe bleat, for white-tailed deer", "sound": "deer_whitetail"},
+	{"kind": "mule", "name": "Fawn bleat, for mule deer", "sound": "deer_mule"},
+	{"kind": "chital", "name": "Stag bellow, for chital", "sound": "deer_chital"},
+	{"kind": "sambar", "name": "Sambar honk", "sound": "deer_sambar"},
 ]
 const LENGTHS := [["3 minutes", 3], ["5 minutes", 5], ["10 minutes", 10], ["No time limit. Stay as long as you like", 0]]
 const ONLINE_LENGTHS := [["3 minutes", 3], ["5 minutes", 5], ["10 minutes", 10], ["20 minutes", 20], ["30 minutes", 30]]
@@ -53,6 +74,14 @@ class Beast extends Rabbits.Rabbit:
 	var printed := 0.0             # and since the last footprint
 	var seen := false
 	var chest := 0.7
+	var kg := 0
+	var points := 0
+	var wound := ""                # "leg" or "gut" while it is hurt but alive
+	var hurt_by := 0               # which player wounded it, 1 for the host
+	var run := 0.0                 # how far it goes after a killing shot
+	var faded := false             # died of its wound, not of a new shot
+	var drip := 0.0                # distance since the last blood
+	var trail := 0.0               # and since it was hit
 
 var herds := {}                        # host only: what each herd is doing
 var waters: Array[Vector3] = []
@@ -61,6 +90,13 @@ var seats: Array[Vector3] = []
 var tracks: Array = []                 # [where, which way, when, herd, kind, running, how many]
 var dying: Array[Dictionary] = []
 var call_at := 0                       # which call you are using
+var blood: Array = []                  # [where, when, which deer, what kind of wound]
+var strikes := {}                      # deer you have hit and not found yet: [where it was, its name]
+var ended := {}                        # trails that lead to nothing more: found deer, and ones that got better
+var biggest := [0, "", 0, ""]          # your heaviest today and what it was, and the same for antlers
+var friend_biggest := [0, "", 0, ""]
+var _wounded := {}                     # deer you wounded that are still alive
+var _me := 1
 var came := 0                          # deer that answered your call
 var _calls: Array = []
 var _call_wait := 0.0
@@ -163,6 +199,7 @@ func _add_water() -> void:
 	_scene()
 
 func begin(_start := 0) -> void:
+	_me = 2 if online and not Net.host else 1
 	if in_charge():
 		_lay_out()
 		_arrive_at(pos)
@@ -179,7 +216,7 @@ func _arrive_at(p: Vector3) -> void:
 	pitch = -1.0
 	dog_pos = Vector3(0, -500, 0)          # the dog stays at home
 	for w in waters:
-		_water_sounds.append(Sfx.loop_at("lapping" if place == 1 else "stream", _down(w), 2.0, 9.0))
+		_water_sounds.append(Sfx.loop_at("lapping" if _place().has("lapping") else "stream", _down(w), 2.0, 9.0))
 
 func _on_friend_ready() -> void:
 	if phase != "walk" or not Net.host:
@@ -264,7 +301,7 @@ func _start_drive() -> void:
 			Net.send("tell", ["up", [_facts(b as Beast)]])
 	var left := "Stay as long as you like, and press Escape to pack up." if endless() else "You have %d minutes." % roundi(drive_seconds / 60.0)
 	var hello := "You and %s start in different places, and may end up after the same deer. Most deer wins. " % Net.friend if online else ""
-	Speech.now(hello + "%s. %s %s You have the %s, with %s, loaded. The wind is blowing %s. There are fresh tracks close by. G scans for footprints, and N walks to whatever you last found or asked about. U is the nearest water, O is the nearest feeder, H is the nearest %s, and K uses your deer call." % [
+	Speech.now(hello + "%s. %s %s You have the %s, with %s, loaded. The wind is blowing %s. There are fresh tracks close by. G scans for footprints, and N walks to whatever you last found or asked about. After a hit, G also finds blood. U is the nearest water, O is the nearest feeder, H is the nearest %s, and K uses your deer call." % [
 		_place()["name"], _place()["about"], left, gun["name"], shell["name"], _wind_side(), _place()["seat"]])
 	_say_friend_gun()
 
@@ -340,11 +377,11 @@ func go_to_peg() -> void:
 		_arrived()
 		return
 	_walk_to = _asked["pos"]
-	_tracking = _asked["what"] == "tracks"
-	Speech.now("%s, %d metres. Press N to stop." % ["Following the tracks" if _tracking else "Walking to the " + _asked["what"], roundi(_flat(_walk_to, pos))])
+	_tracking = _asked["what"] in ["tracks", "blood trail"]
+	Speech.now("%s, %d metres. Press N to stop." % ["Following the " + _asked["what"] if _tracking else "Walking to the " + _asked["what"], roundi(_flat(_walk_to, pos))])
 
 func _arrived() -> void:
-	if _tracking or _asked.get("what", "") == "tracks":
+	if _tracking or _asked.get("what", "") in ["tracks", "blood trail"] or _asked.has("struck"):
 		_scan_wait = 0.0
 		scan()
 	elif _asked["what"] == _place()["seat"]:
@@ -380,6 +417,7 @@ func pick_up() -> void:
 		return
 	for d in downs:
 		if _flat(d["pos"], pos) < 5.0:
+			_find(d)
 			downs.erase(d)
 			picked += 1
 			Sfx.flat("stance", -3.0)
@@ -467,6 +505,8 @@ func scan() -> void:
 	if _scan_wait > 0.0:
 		return
 	_scan_wait = 1.0
+	if _scan_blood():
+		return
 	var live := {}             # no use following a herd that has all been shot
 	for b in birds:
 		live[b.herd] = true
@@ -547,7 +587,7 @@ func _hear_call(from: Vector3, kind: String, who: int) -> void:
 	var trust: float = [0.0, 1.0, 0.85, 0.45, 0.15][mini(recent.size(), 4)]
 	for h in herds.values():
 		var far := _flat(h["at"], from)
-		if far > 260.0 or h["plan"] in ["flee", "come"]:
+		if far > 260.0 or h["plan"] in ["flee", "come", "hurt"]:
 			continue
 		if h["kind"] != kind:
 			continue
@@ -624,6 +664,10 @@ func _eyes(dt: float) -> void:
 				_walk_to = null           # stop before they notice you
 			Speech.queue("%s in sight, %s, %s, %d metres." % [_group_text(list), DOING[b.state].get_slice(",", 0), side_name(_angle_to(b.pos)), roundi(_flat(b.pos, pos))])
 		_noticed[h] = run_time
+	for d in downs:
+		if not d["known"] and (_flat(d["pos"], pos) < 12.0 or (d["pos"].distance_to(eye) < minf(_sight(), 45.0) and _clear(eye, d["pos"] + Vector3(0, 0.4, 0)))):
+			_walk_to = null
+			Speech.queue("You have found it. The %s is lying %s. %s" % [d["label"], _direction(d["pos"]), _find(d)])
 	if online and friend_pos.distance_to(eye) < _sight() * 0.9 and _clear(eye, friend_pos + Vector3(0, 1, 0)) and not hidden(friend_pos, friend_posture):
 		_once("friend seen", 45.0, "You can see %s, %s." % [Net.friend, _direction(friend_pos)])
 
@@ -638,62 +682,352 @@ func _group_text(list: Array) -> String:
 static func _deer(n: int) -> String:
 	return "%d deer" % n
 
-## A hit deer often runs a little way before it falls. Both computers work out the same place.
-func _falls(b: Rabbit) -> void:
-	_go_down(b as Beast, false, 0)
+# ---------------------------------------------------------------- hits, wounds and blood
 
-func _go_down(b: Beast, mine: bool, far: int) -> void:
+## Where the bullet went decides everything. A steady shot at a deer standing within easy reach nearly always
+## kills. The further off centre, the longer the range, the smaller the rifle, or a deer on the move,
+## and the more likely it is only wounded.
+func _connect(r: Rabbit, far: float, off: float, moving: bool) -> void:
+	var b := r as Beast
+	var weak := clampf(KINDS[b.kind]["tough"] * lerpf(0.88, 1.15, _heft(b)) - shell["power"], 0.0, 0.6)
+	var bad := 0.04 + 0.45 * smoothstep(0.35, 1.2, off) + 0.3 * smoothstep(0.65, 1.1, far) + 0.55 * weak + (0.12 if moving else 0.0)
+	bad *= [0.6, 1.0, 1.15][Config.difficulty]
+	if b.wound != "":
+		bad *= 0.35            # already weak, so the next one usually finishes it
+	var what := "kill"
+	var run := 0.0
+	if randf() < bad:
+		what = "gut" if randf() < 0.45 else "leg"
+	elif randf() > clampf(0.42 + 0.35 * (shell["power"] - KINDS[b.kind]["tough"]) - bad * 0.4, 0.15, 0.8) and b.wound == "":
+		run = randf_range(18.0, 75.0) + 70.0 * bad      # hit well, but it goes some way before it drops
+	if online and not Net.host:
+		Net.send("ask", ["hit", [b.id, what, run]])
+	else:
+		_resolve(b.id, what, run, _me)
+
+## Only whoever runs the deer decides. who is 1 for the host, 2 for the guest.
+func _resolve(id: int, what: String, run: float, who: int) -> void:
+	var b := _bird(id) as Beast
+	if b == null or phase != "drive":
+		if who == 2 and online:
+			Net.send("refuse")
+		return
+	if what == "kill":
+		_finish_off(b, run, who, false)
+		return
+	var old: Dictionary = herds.get(b.herd, {})
+	if b.wound == "":
+		# It leaves the others and goes off alone.
+		var h := {"id": _next_herd, "kind": b.kind, "at": b.ground, "goal": b.ground, "plan": "hurt", "until": 0.0, "pause": 0.0, "who": 0, "caller": Vector3.ZERO, "answer": INF}
+		_next_herd += 1
+		herds[h["id"]] = h
+		b.herd = h["id"]
+		if not old.is_empty():
+			if _members(old).is_empty():
+				herds.erase(old["id"])
+				_newcomers.append(randf_range(50.0, 120.0))
+			else:
+				_flee(old, pos if who == _me else friend_pos)
+	if online:
+		Net.send("tell", ["wound", [b.id, what, who, b.herd, b.ground]])
+	_hurt(b, what, who)
+	_make_patient(herds[b.herd], what)
+	_limp_off(herds[b.herd], pos if who == _me else friend_pos)
+
+func _finish_off(b: Beast, run: float, who: int, faded: bool) -> void:
+	b.run = run
+	b.faded = faded
+	if online:
+		Net.send("tell", ["fell", [b.id, run, faded]])
+		_settle(b.id, who)
+	elif who == _me:
+		_kill(b)
+	else:
+		_drop(b, false)
+
+func _hurt(b: Beast, what: String, who: int) -> void:
+	Sfx.at("hit", b.pos, 6.0, 22.0, 0.85, true)
+	_quiet(b)
+	b.wound = what
+	b.hurt_by = who
+	b.trail = 0.0
+	ended.erase(b.id)
+	_spill(b.ground, b.id, what)
+	if who == _me:
+		_wounded[b.id] = true
+		var far: int = _claims.get(b.id, [roundi(_flat(b.pos, pos))])[0]
+		_struck(b)
+		Speech.queue("%s hit, %d metres. %s It is wounded. Follow the blood." % [_group_text([b]), far, "It hunches its back and runs." if what == "gut" else "It stumbles and runs off."])
+
+## Remember where it was standing, so N can take you there to look for blood.
+func _struck(b: Beast) -> void:
+	strikes[b.id] = [b.ground, b.label]
+	_asked = {"what": "place where you hit it", "pos": b.ground, "at": -99.0, "struck": b.id}
+
+func _make_patient(h: Dictionary, what: String) -> void:
+	h["plan"] = "hurt"
+	h["hurt"] = what
+	h["runs"] = h.get("runs", 0)
+	h["until"] = run_time + (randf_range(100.0, 200.0) if what == "gut" else randf_range(260.0, 420.0))
+
+## Away from the danger, not so far each time, then it lies down again.
+func _limp_off(h: Dictionary, from: Vector3) -> void:
+	var list := _members(h)
+	if list.is_empty() or _flat(h["goal"], list[0].ground) > 8.0:
+		return
+	var b: Beast = list[0]
+	var away: Vector3 = b.ground - from
+	away.y = 0.0
+	away = Vector3(0, 0, 1) if away.length() < 1.0 else away.normalized()
+	var far := randf_range(80.0, 150.0) * pow(0.72, h["runs"])
+	for i in 14:
+		h["goal"] = b.ground + away.rotated(Vector3.UP, randf_range(-0.4, 0.4) * (1.0 + i * 0.4)) * far
+		if absf(h["goal"].x) < HALF - 10 and absf(h["goal"].z) < HALF - 10:
+			break
+	h["goal"] = _inside(h["goal"])
+	h["speed"] = maxf(2.2, (6.5 if h["hurt"] == "gut" else 5.6) * pow(0.82, h["runs"]))
+	h["runs"] += 1
+	b.fear = 0.3
+	_send_to(b, b.ground, 0.0, "run")
+
+## A wounded deer. It lies up when it feels safe, and moves on if it hears, sees or smells you.
+func _nurse(h: Dictionary, b: Beast, dt: float) -> void:
+	_worry(b, dt)
+	if run_time > h["until"]:
+		if h["hurt"] == "gut":
+			_finish_off(b, 0.0, b.hurt_by, true)
+			return
+		b.wound = ""             # only a light wound, and it will be all right
+		ended[b.id] = "healed"
+		if online:
+			Net.send("tell", ["healed", [b.id]])
+		h.erase("hurt")
+		h["plan"] = "browse"
+		h["goal"] = b.ground
+		h["until"] = run_time + 60.0
+		return
+	if b.pace > 0.0:
+		return
+	var left: Vector3 = h["goal"] - b.ground
+	left.y = 0.0
+	if left.length() > 8.0:
+		_send_to(b, b.ground + left.normalized().rotated(Vector3.UP, randf_range(-0.45, 0.45)) * minf(left.length(), randf_range(12.0, 24.0)), h["speed"], "run")
+	elif b.state != "rest":
+		h["goal"] = b.ground
+		_send_to(b, b.ground, 0.0, "rest")
+	elif b.fear > 1.0:
+		_limp_off(h, b.goal)
+
+func _spill(at: Vector3, id: int, what: String) -> void:
+	blood.append([at, run_time, id, what])
+
+## Plenty at first, then less and less.
+func _bleed(b: Beast, gone: float) -> void:
+	b.drip += gone
+	b.trail += gone
+	if b.drip > (6.0 if b.wound == "gut" else 4.0) + minf(b.trail * 0.02, 6.0):
+		b.drip = 0.0
+		_spill(b.ground, b.id, b.wound)
+
+## Blood comes before footprints, if there is any here from a deer that has not been found.
+func _scan_blood() -> bool:
+	var best := -1
+	var on: int = _asked.get("blood", _asked.get("struck", -1))
+	for i in blood.size():
+		var d: Array = blood[i]
+		if ended.get(d[2], "") == "found" or _flat(d[0], pos) > SCAN_REACH:
+			continue
+		if best < 0 or (d[2] == on and blood[best][2] != on) or (d[1] > blood[best][1] and (d[2] == on or blood[best][2] != on)):
+			best = i
+	if best < 0:
+		return false
+	var at: Array = blood[best]
+	var id: int = at[2]
+	var next: Array = at
+	var last := true
+	for i in range(best + 1, blood.size()):
+		if blood[i][2] != id:
+			continue
+		next = blood[i]
+		if _flat(next[0], pos) > 30.0:
+			last = false
+			break
+	Sfx.flat("scan_fresh", -6.0, 0.0, 0.72)
+	var text: String = {"lung": "Bright, frothy blood", "gut": "Dark blood", "leg": "Spots of blood"}[at[3]]
+	text += ", %s. " % _age_text(run_time - at[1])
+	if _asked.get("blood", -1) != id:
+		text += {"lung": "It was hit well, and cannot have gone far. ", "gut": "It is badly hurt, and will lie down if you give it time. ", "leg": "A leg wound, so it can still run. "}[at[3]]
+	var where: Vector3 = next[0]
+	if last and _flat(where, pos) < 9.0:
+		if ended.get(id, "") == "healed":
+			ended[id] = "found"
+			strikes.erase(id)
+			Speech.now(text + "The bleeding has stopped here. It was only a light wound, and it has got away.")
+			return true
+		var b := _bird(id) as Beast
+		text += "The trail ends here. "
+		if b:
+			var side := side_name(_angle_to(b.pos))
+			text += "It is very close, %s. Get ready." % side
+			where = b.ground
+		else:
+			for d in downs + dying:
+				if d["id"] == id:
+					where = d["to"]
+					text += "It is lying close by, %s." % side_name(_angle_to(where))
+	else:
+		text += "It leads %s." % side_name(_angle_to(where))
+	_asked = {"what": "blood trail", "pos": Vector3(where.x, 0, where.z), "at": -99.0, "blood": id}
+	Speech.now(text)
+	return true
+
+## How big it is, from 0 for the smallest of its kind to 1 for the biggest.
+static func _heft(b: Beast) -> float:
+	var kilos: Array = KINDS[b.kind]["kg"] if b.male else KINDS[b.kind]["her_kg"]
+	return clampf(inverse_lerp(kilos[0], kilos[1], b.kg), 0.0, 1.0)
+
+## What you can tell about it before you shoot. Close up you can count the points.
+func _look_over(b: Beast) -> String:
+	var how := "very big" if _heft(b) > 0.75 else ("big" if _heft(b) > 0.45 else ("ordinary sized" if _heft(b) > 0.15 else "small"))
+	if not b.male:
+		return " A %s one." % how if _heft(b) > 0.45 else ""
+	if _flat(b.pos, pos) < _sight() * 0.75:
+		return " %s one, with %d points." % ["An " + how if how == "ordinary sized" else "A " + how, b.points]
+	return " %s one. Too far to count the points." % ["An " + how if how == "ordinary sized" else "A " + how]
+
+static func _size_text(d: Dictionary) -> String:
+	return "%s, and weighs %d kilos" % ["It has %d antler points" % d["points"] if d["points"] > 0 else "It has no antlers", d["kg"]]
+
+func _prize(b: Bird) -> String:
+	var d := b as Beast
+	return "a %s, %s%d kilos" % [d.label, "%d points, " % d.points if d.points > 0 else "", d.kg]
+
+static func _note_big(list: Array, d: Dictionary) -> void:
+	if d["kg"] > list[0]:
+		list[0] = d["kg"]
+		list[1] = d["label"]
+	if d["points"] > list[2]:
+		list[2] = d["points"]
+		list[3] = d["label"]
+
+## You have got to it, or watched it fall. Now you know how big it is. Says so, with any record.
+func _find(d: Dictionary) -> String:
+	if d["known"]:
+		return ""
+	d["known"] = true
+	ended[d["id"]] = "found"
+	strikes.erase(d["id"])
+	_note_big(biggest, d)
+	var text := _size_text(d) + "."
+	var name: String = KINDS[d["kind"]]["name"]
+	var had: Array = Config.deer_records.get(d["kind"], [0, 0])
+	var heavier: bool = d["kg"] > had[0]
+	var antlers: bool = d["points"] > had[1]
+	if had[0] == 0:
+		text += " Your first %s." % name
+	elif heavier and antlers:
+		text += " A new record! Your heaviest %s, with the most points." % name
+	elif heavier:
+		text += " A new record! Your heaviest %s." % name
+	elif antlers:
+		text += " A new record! Your most points on a %s." % name
+	if heavier or antlers:
+		Config.deer_records[d["kind"]] = [maxi(had[0], d["kg"]), maxi(had[1], d["points"])]
+		Config.save()
+	return text
+
+## The deer your friend shot, or one that nobody is here to claim.
+func _falls(b: Rabbit) -> void:
+	_go_down(b as Beast, false)
+
+func _go_down(b: Beast, mine: bool) -> void:
 	b.shot = true
-	Sfx.at("hit", b.pos, 6.0, 22.0, 0.75, true)
+	if not b.faded:
+		Sfx.at("hit", b.pos, 6.0, 22.0, 0.75, true)
 	_quiet(b)
 	birds.erase(b)
-	var luck := absf(fmod(sin(b.id * 127.1) * 43758.5453, 1.0))
-	var run := 0.0 if luck < 0.4 else luck * 38.0
+	_wounded.erase(b.id)
 	var way := Vector3(sin(b.id * 2.4), 0, cos(b.id * 2.4))
-	dying.append({"pos": b.ground, "to": _down(_inside(b.ground + way * run)), "label": b.label, "mine": mine, "far": far, "foot": 0.0})
+	var d := {"pos": b.ground, "to": _down(_inside(b.ground + way * b.run)), "label": b.label, "mine": mine, "foot": 0.0, "id": b.id, "kind": b.kind, "kg": b.kg, "points": b.points, "known": false, "drip": 0.0, "stayed": b.run <= 0.0 and not b.faded, "faded": b.faded}
+	dying.append(d)
+	if b.run > 0.0:
+		_spill(b.ground, b.id, "lung")
+	if not mine:
+		strikes.erase(b.id)
+		ended[b.id] = "found"           # not yours to look for
+		if online:
+			_note_big(friend_biggest, d)
 	if in_charge():
+		var h: Dictionary = herds.get(b.herd, {})
 		if _herd_size(b.herd) == 0:
 			herds.erase(b.herd)
-			_newcomers.append(randf_range(50.0, 120.0))
-		elif herds.has(b.herd):
-			_flee(herds[b.herd], pos if mine else friend_pos)
+			if not h.has("hurt"):
+				_newcomers.append(randf_range(50.0, 120.0))
+		elif not h.is_empty():
+			_flee(h, pos if mine else friend_pos)
 
-func _bag(b: Rabbit, far: int, flying: bool) -> void:
+func _bag(r: Rabbit, far: int, flying: bool) -> void:
+	var b := r as Beast
 	hits += 1
 	drive_hits += 1
 	by_kind[b.label] = by_kind.get(b.label, 0) + 1
+	if b.faded:
+		Speech.queue("The %s you wounded has died. Follow the blood to find it." % b.label)
+		_go_down(b, true)
+		return
 	furthest = maxi(furthest, far)
 	if flying:
 		hopping += 1
-	_go_down(b as Beast, true, far)
-	Speech.queue("%s hit, %d metres%s." % [_group_text([b]), far, ", on the run" if flying else ""])
+	if b.run > 0.0:
+		_struck(b)
+	_go_down(b, true)
+	Speech.queue("%s hit, %d metres%s. %s" % [_group_text([b]), far, ", on the run" if flying else "", "It leaps forward and runs." if b.run > 0.0 else "It drops where it stood."])
 
 func _fall(dt: float) -> void:
 	for d in dying.duplicate():
 		var before: Vector3 = d["pos"]
-		d["pos"] = before.move_toward(d["to"], 9.0 * dt)
-		d["foot"] += before.distance_to(d["pos"])
+		d["pos"] = _down(Vector3(before.x, 0, before.z).move_toward(Vector3(d["to"].x, 0, d["to"].z), 9.0 * dt))
+		var gone := _flat(before, d["pos"])
+		d["foot"] += gone
+		d["drip"] += gone
 		if d["foot"] > 2.0:
 			d["foot"] = 0.0
 			Sfx.at("deer_run_" + _place()["feet"], d["pos"], 2.0, 16.0)
-		if d["pos"].distance_to(d["to"]) < 0.05:
+		if d["drip"] > 3.5:
+			d["drip"] = 0.0
+			_spill(d["pos"], d["id"], "lung")
+		if _flat(d["pos"], d["to"]) < 0.05:
 			dying.erase(d)
 			Sfx.at("deer_fall", d["pos"], 5.0, 18.0)
-			if d["mine"]:
-				downs.append(d)
-				Speech.queue("It is down, %s." % _direction(d["pos"]))
+			if not d["mine"]:
+				continue
+			downs.append(d)
+			var eye := muzzle()
+			if d["stayed"] or (d["pos"].distance_to(eye) < _sight() and _clear(eye, d["pos"] + Vector3(0, 0.6, 0))):
+				Speech.queue("It is down, %s. %s" % [_direction(d["pos"]), _find(d)])
+				if _asked.get("struck", -1) == d["id"]:
+					_asked = {"what": d["label"], "pos": d["pos"], "at": -99.0}
+			elif strikes.has(d["id"]) and not d["faded"]:
+				Speech.queue("It has gone out of sight. Press N to walk to where you hit it, and follow the blood.")
 
-## Q is the nearest deer you have shot. There is no dog out here.
+## Q is the nearest deer you have shot. If you have not found it yet, it is the place where you hit it.
 func send_dog() -> void:
-	if downs.is_empty():
+	var best := {}
+	for d in downs:
+		if d["known"]:
+			var one := {"what": d["label"], "pos": d["pos"], "more": " Walk there and press E to tag it."}
+			if best.is_empty() or _flat(one["pos"], pos) < _flat(best["pos"], pos):
+				best = one
+	if best.is_empty():
+		for id in strikes:
+			if best.is_empty() or _flat(strikes[id][0], pos) < _flat(best["pos"], pos):
+				best = {"what": "place where you hit the " + strikes[id][1], "pos": strikes[id][0], "more": " Press N to walk there, and G to find the blood.", "struck": id}
+	if best.is_empty():
 		Speech.now("You have no deer lying." if dying.is_empty() else "Wait for it to go down.")
 		return
-	var list := downs.map(func(d): return d["pos"])
-	var p := _nearest(list)
-	for d in downs:
-		if d["pos"] == p:
-			_ask(d["label"], p, " Walk there and press E to tag it.")
-			return
+	_ask(best["what"], best["pos"], best["more"])
+	if best.has("struck"):
+		_asked["struck"] = best["struck"]
 
 func _dog(_dt: float) -> void:
 	pass
@@ -730,6 +1064,12 @@ func _new_herd(kind: String, at: Vector3, with_past: bool) -> void:
 		_next_id += 1
 		b.male = i == 0 and randf() < 0.75 or (kind in ["roe", "muntjac"] and i == 0 and n == 1 and randf() < 0.5)
 		b.label = k["male"] if b.male else k["female"]
+		# Most are ordinary. A really big one is rare, and carries the most antler.
+		var grand := pow(randf(), 2.0)
+		var kilos: Array = k["kg"] if b.male else k["her_kg"]
+		b.kg = roundi(clampf(lerpf(kilos[0], kilos[1], grand) * randf_range(0.95, 1.05), kilos[0] * 0.95, kilos[1] * 1.05))
+		if b.male:
+			b.points = clampi(roundi(lerpf(k["points"][0], k["points"][1], grand * 0.85 + randf() * 0.15)), k["points"][0], k["points"][1])
 		b.ground = _down(_around(at, 0.0, 3.0 + 2.0 * i))
 		b.to = b.ground
 		b.state = "walk"
@@ -738,7 +1078,7 @@ func _new_herd(kind: String, at: Vector3, with_past: bool) -> void:
 			Net.send("tell", ["up", [_facts(b)]])
 
 func _facts(b: Beast) -> Array:
-	return [b.id, b.kind, b.herd, b.male, b.ground, b.to, b.pace, b.state]
+	return [b.id, b.kind, b.herd, b.male, b.ground, b.to, b.pace, b.state, b.kg, b.points]
 
 func _add_beast(b: Beast) -> void:
 	b.chest = KINDS[b.kind]["chest"]
@@ -790,6 +1130,9 @@ func _all_stop(h: Dictionary, what: String, seconds: float) -> void:
 			_send_to(b, b.ground, 0.0, what)
 
 func _flee(h: Dictionary, from: Vector3) -> void:
+	if h.has("hurt"):
+		_limp_off(h, from)
+		return
 	if h["plan"] == "flee":
 		h["until"] = maxf(h["until"], run_time + 6.0)
 		return
@@ -857,12 +1200,14 @@ func _stride(b: Beast, dt: float) -> void:
 			b.vel = Vector3.ZERO
 		b.foot += gone
 		b.printed += gone
+		if b.wound != "":
+			_bleed(b, gone)
 		var fast := b.pace > 4.0
 		if b.foot > (2.4 if fast else 0.8):
 			b.foot = 0.0
 			var far := b.ground.distance_to(pos)
 			if far < (150.0 if fast else 75.0):
-				Sfx.at(("deer_run_" if fast else "deer_step_") + _place()["feet"], b.ground, 3.0 if fast else 0.0, 18.0 if fast else 13.0, randf_range(0.92, 1.08) * (1.12 if b.chest < 0.6 else 1.0))
+				Sfx.at(("deer_run_" if fast else "deer_step_") + _place()["feet"], b.ground, 3.0 if fast else 0.0, 18.0 if fast else 13.0, randf_range(0.92, 1.08) * (1.12 if b.chest < 0.6 else (0.86 if b.chest > 1.2 else 1.0)))
 		if b.printed > 6.0:
 			b.printed = 0.0
 			tracks.append([b.ground, b.face, run_time, b.herd, b.kind, fast, _herd_size(b.herd)])
@@ -911,6 +1256,9 @@ func _ponder(h: Dictionary, dt: float) -> void:
 		return
 	var lead: Beast = list[0]
 	h["at"] = lead.ground
+	if h.has("hurt"):
+		_nurse(h, lead, dt)
+		return
 	var scared: Beast = null
 	for b in list:
 		_worry(b, dt)
@@ -1056,7 +1404,7 @@ func _countryside(dt: float) -> void:
 	_voice_in -= dt
 	if _voice_in <= 0.0:
 		_voice_in = randf_range(6.0, 20.0)
-		var males := birds.filter(func(b): return b.male and b.state != "run" and b.fear < 0.4)
+		var males := birds.filter(func(b): return b.male and b.wound == "" and b.state != "run" and b.fear < 0.4)
 		if not males.is_empty():
 			var b: Beast = males.pick_random()
 			if randf() < KINDS[b.kind]["speaks"]:
@@ -1150,6 +1498,8 @@ func _on_told(what: String, args: Array) -> void:
 			b.to = f[5]
 			b.pace = f[6]
 			b.state = f[7]
+			b.kg = f[8]
+			b.points = f[9]
 			b.label = KINDS[b.kind]["male" if b.male else "female"]
 			_add_beast(b)
 		"leg":
@@ -1174,6 +1524,22 @@ func _on_told(what: String, args: Array) -> void:
 				_feeder_runs(args[0])
 		"came": came += 1
 		"packed_up": _packer = Net.friend
+		"fell":
+			var b := _bird(args[0]) as Beast
+			if b:
+				b.run = args[1]
+				b.faded = args[2]
+		"wound":
+			var b := _bird(args[0]) as Beast
+			if b:
+				b.ground = args[4]
+				b.herd = args[3]
+				_hurt(b, args[1], args[2])
+		"healed":
+			var b := _bird(args[0]) as Beast
+			if b:
+				b.wound = ""
+				ended[b.id] = "healed"
 
 func _on_asked(what: String, args: Array) -> void:
 	if what == "call":
@@ -1183,6 +1549,9 @@ func _on_asked(what: String, args: Array) -> void:
 			Sfx.at(c["sound"], friend_pos + Vector3(0, 1.2, 0), 0.0, KINDS[c["kind"]]["carry"], randf_range(0.97, 1.02), true)
 			if Net.host:
 				_hear_call(friend_pos, c["kind"], 2)
+	elif what == "hit":
+		if Net.host and phase == "drive":
+			_resolve(args[0], args[1], args[2], 2)
 	else:
 		super(what, args)
 
@@ -1200,12 +1569,17 @@ func _take_over() -> void:
 		_next_herd = maxi(_next_herd, b.herd + 1)
 		if not herds.has(b.herd):
 			herds[b.herd] = {"id": b.herd, "kind": b.kind, "at": b.ground, "goal": b.ground, "plan": "browse", "until": run_time + randf_range(5.0, 40.0), "pause": 0.0, "who": 0, "caller": Vector3.ZERO, "answer": INF}
+			if b.wound != "":
+				_make_patient(herds[b.herd], b.wound)
 
 # ---------------------------------------------------------------- finishing and help
 
 func _end_drive() -> void:
 	if online and in_charge():
 		Net.send("end_drive", [drive_hits, drive_shots, friend_drive_hits, friend_drive_shots])
+	for d in downs + dying:
+		if d["mine"]:
+			_find(d)
 	for b in birds:
 		_quiet(b as Rabbit)
 	birds.clear()
@@ -1218,12 +1592,16 @@ func _end_drive() -> void:
 	if online:
 		text += " %s shot %s with %s. %s" % [Net.friend, _deer(friend_hits), _count(friend_shots, "shot"), _standing()]
 	if not downs.is_empty() or not dying.is_empty():
-		text += " The estate workers fetch the deer you did not tag."
+		text += " Helpers fetch the deer you did not tag."
+	if biggest[0] > 0:
+		text += " Your heaviest was a %s of %d kilos." % [biggest[1], biggest[0]]
+	if not _wounded.is_empty():
+		text += " %s you wounded got away." % ("One deer" if _wounded.size() == 1 else _deer(_wounded.size()))
 	Speech.now(text + " Press Enter to finish.")
 
 func _finish_day() -> void:
 	phase = "over"
-	day_over.emit(_summary({"mode": "deer", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "site": _place()["name"]}))
+	day_over.emit(_summary({"mode": "deer", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": _place()["name"]}))
 
 func where_am_i() -> void:
 	var ground: String = {"leaves": "dead leaves", "needles": "pine needles", "heather": "heather", "gravel": "loose stones", "grass": "grass", "water": "wet ground by the water"}[surface_at(pos)]
@@ -1246,6 +1624,9 @@ func call_bird() -> void:
 	if near:
 		var watching := near.state == "alert" and absf(wrapf(atan2(pos.x - near.ground.x, -(pos.z - near.ground.z)) - near.face, -PI, PI)) < 0.7
 		var more := " It is looking straight at you." if watching else ""
+		if near.wound != "":
+			more += " It is wounded."
+		more += _look_over(near)
 		if near.pos.distance_to(muzzle()) > _range(near):
 			more += " Too far to shoot with this rifle."
 		Speech.now("%s, %s, %s, %d metres.%s" % [_group_text([near]), DOING[near.state], side_name(_angle_to(near.pos)), roundi(_flat(near.pos, pos)), more])

@@ -17,6 +17,7 @@ var file := ""
 var idle := 0.0
 var near := 0.0
 var ground := 2
+var marks := ""
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	who = a[0]; Net.port = int(a[1]); modes = a[2].split(","); minutes = int(a[3]); file = a[6]
@@ -24,6 +25,7 @@ func _ready() -> void:
 	if a.size() > 8: special = a[8]
 	if a.size() > 9: ground = int(a[9])
 	Config.best_deer = 99999
+	if ground >= 5: Config.deer_rifle = 1; Config.deer_load = "243-80"
 	seed(11 if who == "host" else 77)
 	Config.last_version = Updater.version
 	Config.player_name = "Harry" if who == "host" else "Gina"
@@ -41,6 +43,7 @@ func _ready() -> void:
 		m.screen = "code"; m._typed = Net.my_code(); m._typed_done()
 func finish() -> void:
 	var f := FileAccess.open(file, FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
+	if marks != "": print("DUO %s %s" % [who, marks])
 	print("DUO %s heard friend's shots: %s" % [who, heard]); Net.close(); get_tree().quit()
 func pick(i: int) -> void:
 	m.index = i; m._choose()
@@ -95,10 +98,12 @@ func _process(d: float) -> void:
 
 ## Follow tracks towards deer, and blow the call now and then.
 func _stalk(g: Deer) -> void:
+	marks = "blood %d, wounded by me %d, trails ended %s, my biggest %s, friend's %s" % [g.blood.size(), g._wounded.size(), g.ended.values(), g.biggest, g.friend_biggest]
 	if g.best_target():
 		if g.stance == Rabbits.STAND: g.kneel()
 	elif g.stance != Rabbits.STAND: g.set_stance(Rabbits.STAND)
 	elif g._walk_to == null:
+		if not g.strikes.is_empty() and not g._asked.has("blood") and not g._asked.has("struck"): g.send_dog(); g.go_to_peg(); return
 		g.scan()
 		if g._asked.is_empty() or Speech.last.begins_with("No tracks") or "stops here" in Speech.last: g.find_feeder()
 		g.go_to_peg()

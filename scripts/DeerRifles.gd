@@ -26,6 +26,8 @@ const LIST := [
 		"tol": 1.1, "swing": 0.85, "kick": 2.3, "wait": 1.25, "reload": 3.3, "action": "rifle_bolt", "load": "7mm-140", "sounds": "ds_7mm"},
 	{"name": "Weatherby Mark 5, .300 magnum", "bore": "300", "type": "bolt", "shots": 3, "quiet": false, "about": "Bolt action, three shots. The longest reach and the most power of all, and by far the loudest. One shot will move every deer for half a mile.",
 		"tol": 1.12, "swing": 0.8, "kick": 3.0, "wait": 1.3, "reload": 3.5, "action": "bolt_match", "load": "300-180", "sounds": "ds_magnum"},
+	{"name": "CZ 550, .375 Holland and Holland magnum", "bore": "375", "type": "bolt", "shots": 4, "quiet": false, "about": "Bolt action, four shots. A big game rifle. It will drop a bull moose or elk where it stands, and little runs far after being hit. Heavy, slow to move, with a tremendous kick.",
+		"tol": 0.98, "swing": 0.75, "kick": 3.4, "wait": 1.3, "reload": 3.6, "action": "rifle_bolt", "load": "375-270", "sounds": "ds_308"},
 ]
 
 const LOADS := {
@@ -48,6 +50,8 @@ const LOADS := {
 	"7mm-160": {"name": "160 grain bonded", "bore": "7mm", "speed": 900.0, "reach": 295.0, "power": 1.6, "noise": 350.0, "for": "Heavier, for stags at long range."},
 	"300-150": {"name": "150 grain copper", "bore": "300", "speed": 1010.0, "reach": 325.0, "power": 1.6, "noise": 400.0, "tol": 0.97, "for": "The flattest shooting deer load of all."},
 	"300-180": {"name": "180 grain soft point", "bore": "300", "speed": 915.0, "reach": 320.0, "power": 1.9, "noise": 400.0, "for": "Steady, and with power to spare."},
+	"375-270": {"name": "270 grain soft point", "bore": "375", "speed": 820.0, "reach": 245.0, "power": 2.7, "noise": 390.0, "for": "Flatter, for elk and moose across open ground."},
+	"375-300": {"name": "300 grain round nose", "bore": "375", "speed": 760.0, "reach": 205.0, "power": 3.1, "noise": 390.0, "for": "The heaviest of all, for the biggest bulls at closer range."},
 }
 
 static func fits(rifle: int, id: String) -> bool:

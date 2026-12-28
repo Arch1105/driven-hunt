@@ -3,6 +3,7 @@ extends "res://tests/keys.gd"
 func hear(what: String, k: Key, part: String) -> void:
 	await key(k); expect(what, part in Speech.last)
 func _ready() -> void:
+	Config.deer_records = {}; Config.best_deer = 0
 	Config.deer_rifle = 0; Config.deer_load = "308-150"
 	Net.port = 58291
 	m = load("res://Main.tscn").instantiate()
@@ -12,8 +13,8 @@ func _ready() -> void:
 	await key(KEY_ENTER); expect("deer rifle menu", m.screen == "guns" and m.items.size() == DeerRifles.LIST.size() and "Sako" in Speech.last)
 	await key(KEY_END); await key(KEY_ENTER); expect("deer load menu", m.screen == "loads" and m.items.size() == 2)
 	await key(KEY_ESCAPE); expect("escape to rifles", m.screen == "guns"); await key(KEY_ENTER); await key(KEY_DOWN); await key(KEY_ENTER)
-	expect("deer rifle chosen", Config.deer_rifle == DeerRifles.LIST.size() - 1 and Config.deer_load == "300-180" and Config.rifle == 0 and "Deer stalking" in Speech.last)
-	await key(KEY_ENTER); expect("grounds", m.screen == "grounds" and m.items.size() == 5 and "Old oak forest" in Speech.last)
+	expect("deer rifle chosen", Config.deer_rifle == DeerRifles.LIST.size() - 1 and Config.deer_load == "375-300" and Config.rifle == 0 and "Deer stalking" in Speech.last)
+	await key(KEY_ENTER); expect("grounds", m.screen == "grounds" and m.items.size() == 8 and "Old oak forest" in Speech.last)
 	await key(KEY_ESCAPE); expect("escape to main", m.screen == "main" and "Deer stalking" in Speech.last); await key(KEY_ENTER)
 	await key(KEY_DOWN); await key(KEY_ENTER); expect("times", m.screen == "times" and m.items.size() == 4)
 	await key(KEY_ESCAPE); expect("escape to grounds", m.screen == "grounds"); await key(KEY_ENTER)
@@ -52,13 +53,18 @@ func _ready() -> void:
 		var d2 = b.pos - g.muzzle(); g.yaw = rad_to_deg(atan2(d2.x, -d2.z)); g.pitch = rad_to_deg(atan2(d2.y, Vector2(d2.x, d2.z).length()))
 		await key(KEY_ENTER); await key(KEY_SPACE); await get_tree().create_timer(1.6).timeout
 		if g.loaded() == 0: await key(KEY_R); await get_tree().create_timer(3.8).timeout
-	expect("deer shot", g.hits == 1); await get_tree().create_timer(4.5).timeout
-	expect("it falls", g.downs.size() == 1); await hear("Q finds it", KEY_Q, "press E to tag it")
+	expect("deer shot", g.hits == 1); await get_tree().create_timer(16.0).timeout
+	expect("it falls", g.downs.size() == 1); g.pos = g._down(g.downs[0]["pos"] + Vector3(7, 0, 0)); await get_tree().create_timer(0.5).timeout
+	expect("size told when found", g.downs[0]["known"] and Speech.log_lines.slice(-4).any(func(l): return "weighs" in l and "Your first" in l)); await hear("Q finds it", KEY_Q, "press E to tag it")
 	g.pos = g.downs[0]["pos"]; await hear("tagged", KEY_E, "You tag the"); expect("counted", g.picked == 1)
 	await hear("score", KEY_T, "1 deer")
 	await key(KEY_ESCAPE); expect("pause", get_tree().paused); await key(KEY_DOWN); await key(KEY_ENTER); expect("packed up", g.phase == "final" and "1 deer" in Speech.last)
 	await key(KEY_ENTER); await get_tree().create_timer(0.3).timeout
 	expect("results", m.screen == "results" and m.items[0] == "Deer shot: 1" and m.items.any(func(x): return x.begins_with("Deer you tagged: 1")) and Config.best_deer == 1)
 	print("   ", m.items)
+	await key(KEY_ENTER); await key(KEY_HOME); for i in 5: await key(KEY_DOWN)
+	expect("records item", Speech.last.begins_with("Deer records")); await key(KEY_ENTER)
+	expect("records", m.screen == "records" and m.items.size() >= 13 and "Heaviest of all" in Speech.last and Config.deer_records.size() == 1); print("   ", m.items)
+	await key(KEY_ESCAPE); expect("back from records", m.screen == "main" and "Deer records" in Speech.last)
 	print("DEERKEYS bad=", bad)
 	get_tree().quit(bad)
