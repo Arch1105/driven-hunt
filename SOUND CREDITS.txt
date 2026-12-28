@@ -161,3 +161,67 @@ Places, from Radio Aporee on archive.org, public domain:
   Lake Insula, MN, USA - loons, frogs, wind, Lake Insula, boundary waters Minnesota - goodmanjm@appsta... (aporee_29901_34384)
   Wollongong City Council, New South Wales, Australia - dharawal dawn chorus - monotone.the.musical (aporee_70902_82669)
   VF8P+26 Halls Gap VIC, Australia - Sounds of a forest - Duane Null (aporee_66173_76499)
+
+AFRICAN SAFARI
+Wildlife, from inaturalist.org, Creative Commons Attribution 4.0 (sound numbers after each name):
+  Ben Costamagna - African fish eagle 832322, korhaan 829964, robin chat 833258, turaco 836779
+  Christiaan Viljoen - baboon 657726
+  Eric Knight - pearl-spotted owlet 545561, ring-necked dove 545559
+  Ian Webb - ground hornbill 493130
+  Jacobus Retief - hadeda 479004
+  Jono - wildebeest 2118158
+  Karen Eichholz - barbet 1597342
+  Robert Taylor - cuckoo 52933
+  Shaun Swanepoel - hadeda 1224354, trumpeter hornbill 59140
+  Stefan Rüffler - Egyptian goose 779078
+  Steve Collins - trumpeter hornbill 1928918
+  Tom Heijnen - vervet monkey 1547921
+  Tommy Andriollo - coucal 585560
+  Valentin Moser - bushbuck, kudu and other antelope barks 1772643
+  danpatrick - ring-necked dove 564544
+  i_c_riddell - go-away-bird 1736747, hoopoe 2188271, hyena 2229970, hyena 2229965, blacksmith lapwing 1418115, spurfowl 1774761
+  wang cai - African fish eagle 539236
+The same place, free of copyright (CC0): guineafowl 1845041, laughing dove 1591686, zebra 1547380
+Buffalo, crocodile, elephant, hippo, lion and rhinoceros sound effects, all by Zagzav12 (CC0) - Wikimedia Commons
+Springbok grunts by Thanos98765, Creative Commons Attribution-ShareAlike 4.0 - Wikimedia Commons. Cut and filtered. The three files af_springbok_1, 2 and 3 stay under that same licence.
+Animals, engines, petrol and rifles from the Sunset Editorial, Gold Tape and Red sound effects libraries (CC0) - archive.org:
+  ANMLWild_Bear and hyena fighting (SSE_Library_ANIMALS)
+  GUNPis_Big gun shots; close with long ring out; (SSE_Library_GUNS)
+  ANMLWild_Camel moaning in distance (SSE_Library_ANIMALS)
+  G24-02-Body Fall on Dirt (GOLD_TAPE_24_Body_Falls)
+  G12-18-Elephant Roars (GOLD_TAPE_12_Animals)
+  ANMLWild_Elephant running by in dirt (SSE_Library_ANIMALS)
+  R01-34-Elephant trumpet (Red_Library_Animals_Misc)
+  G12-17-Elephant Trumpeting (GOLD_TAPE_12_Animals)
+  G12-01-Alligator Growl (GOLD_TAPE_12_Animals)
+  CREADino_Large alligator hiss; twice (SSE_Library_CREATURES)
+  R14-05-Horses Gallop By (Red_Library_Animals_Horses_2)
+  G38-09-Several Horses Galloping (GOLD_TAPE_38_Horses)
+  ANMLWild_Lion and hyena fighting (SSE_Library_ANIMALS)
+  GUNRif_Optical rifle shot with long reverb (SSE_Library_GUNS)
+  ANMLWcat_Lion roars & snarls 1 (SSE_Library_ANIMALS)
+  ANMLWcat_Lion snarls & roars 2 (SSE_Library_ANIMALS)
+  ANMLWcat_Lion snarls & roars 3 (SSE_Library_ANIMALS)
+  ANMLWcat_Two lions roaring; medium distance (SSE_Library_ANIMALS)
+  VEHMoto_Small motorcycle idles; the starts up & rides (SSE_Library_VEHICLES)
+  G13-20-Small Motorcycle (GOLD_TAPE_13_13.1_Cars)
+  GUNRif_Mountain rifle with reverb (SSE_Library_GUNS)
+  ANMLMisc-FIGHT_Panther and wild boar fight (SSE_Library_ANIMALS)
+  R01-70-Adult Pigs Grunting (Red_Library_Animals_Farm)
+  R01-56-Pig Snorts and Squeals (Red_Library_Animals_Farm)
+  R17-57-Water Bottle Pouring (Red_Library_Water_1)
+  R27-10-Water Pours into Tub (Red_Library_Water_2)
+  G13-01-Car Starter (GOLD_TAPE_13_13.1_Cars)
+  G12-04-Bird Throat Thumping (GOLD_TAPE_12_Animals)
+  G12-29-Tigers and Lions Growling (GOLD_TAPE_12_Animals)
+  G12-30-Tigers and Lions Growling (GOLD_TAPE_12_Animals)
+Places, from Radio Aporee on archive.org, public domain:
+  Flamingos. RJ74+JM Real de Salinas, Camp., Mexico - Flamingos Natural Reserve - Josue Amador (aporee_61683_70940)
+  Juaben Municipal District, Ashanti Region, Ghana - Tranquil ambience at Bobiri forest, Ghana. - Samuel Kudjodzi (aporee_73298_85653)
+  Juaben Municipal District, Ashanti Region, Ghana - Cicadas, tree frogs and birds at Bobiri forest, Ghana - Samuel Kudjodzi (aporee_73298_85654)
+  Koforidua, Eastern Region, Ghana - Chorus insects in a labyrinth of elephant grass, Ghana. - Samuel Kudjodzi (aporee_73314_85670)
+  VG5V+56G, Kenia - frogs at night at Sabache Camp - Michał Dymny (aporee_63612_73222)
+  74H3+4W Mutuatine, Kenia - morning ambience at iKweta Safari Camp - Michał Dymny (aporee_63613_73223)
+  Tsendze Rustic Campsite,Kruger Park, South Africa - Dawn Chorus - Neville Smithers (aporee_33795_38875)
+  Cafe Tissardmine, Tissardmine, Marokko - Desert Wind - andrea (aporee_44293_50371)
+Some animals have no free recording, so they borrow another: giraffe, oryx, hartebeest and waterbuck use a deer snort, impala use a fallow buck, warthogs use pigs, the cheetah and leopard growls are tigers and lions, and eland, kudu and bongo use a bushbuck.

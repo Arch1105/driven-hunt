@@ -231,13 +231,17 @@ func _scene() -> void:
 func _place() -> Dictionary:
 	return DRIVE_INFO[drive]
 
+## What it is like just there. Only the safari map has more than one kind of country.
+func _zone(_p: Vector3) -> Dictionary:
+	return _place()
+
 ## Birds and animals that belong to the place, now and then, from all around.
 func _wildlife(dt: float, centre: Vector3, from: float, to: float, wait: Vector2) -> void:
 	_life_in -= dt
 	if _life_in > 0.0:
 		return
 	_life_in = randf_range(wait.x, wait.y)
-	var list: Array = _place()["life"]
+	var list: Array = _zone(centre)["life"]
 	var total := 0
 	for l in list:
 		total += l[1]
@@ -1287,13 +1291,13 @@ func pack_up_both() -> void:
 		Net.send("ask", ["pack_up", []])
 
 func _on_friend_moved(to: Vector3, their_time: float, posture: int, noise: float) -> void:
-	friend_posture = clampi(posture, 0, 3)
+	friend_posture = clampi(posture, 0, 4)
 	friend_noise = noise
 	_friend_step += to.distance_to(friend_pos)
 	friend_pos = to
 	if _friend_step > 0.85:
 		_friend_step = 0.0
-		Sfx.at("step_" + surface_at(to), to, -6.0 - 5.0 * friend_posture, 5.0)
+		Sfx.at("step_" + surface_at(to), to, -6.0 - 5.0 * minf(friend_posture, 3), 5.0)
 	# Keep the guest's birds exactly in time with the host's.
 	var drift := their_time - run_time
 	if phase == "drive" and not Net.host and absf(drift) > 0.15 and their_time > 0.0 and run_time > 1.0:

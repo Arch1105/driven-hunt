@@ -60,10 +60,10 @@ const CALLS := [
 ]
 const LENGTHS := [["3 minutes", 3], ["5 minutes", 5], ["10 minutes", 10], ["No time limit. Stay as long as you like", 0]]
 const ONLINE_LENGTHS := [["3 minutes", 3], ["5 minutes", 5], ["10 minutes", 10], ["20 minutes", 20], ["30 minutes", 30]]
-const HALF := 300.0                    # the ground is 600 metres across
+var half := 300.0                      # the ground is 600 metres across
 const SCAN_REACH := 24.0
-const DOING := {"feed": "feeding", "walk": "walking", "drink": "drinking", "rest": "lying down", "alert": "standing still, listening", "come": "coming to the call", "run": "running"}
-const NUMBERS := ["no", "one", "two", "three", "four", "five", "six", "seven"]
+const DOING := {"feed": "feeding", "walk": "walking", "drink": "drinking", "rest": "lying down", "alert": "standing still, listening", "come": "coming to the call", "run": "running", "prowl": "prowling", "charge": "charging"}
+const NUMBERS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 class Beast extends Rabbits.Rabbit:
 	var herd := 0
@@ -82,6 +82,7 @@ class Beast extends Rabbits.Rabbit:
 	var faded := false             # died of its wound, not of a new shot
 	var drip := 0.0                # distance since the last blood
 	var trail := 0.0               # and since it was hit
+	var splashed := -99.0          # when it last ran into water
 
 var herds := {}                        # host only: what each herd is doing
 var waters: Array[Vector3] = []
@@ -125,10 +126,32 @@ func _init() -> void:
 func set_up(where: int, how_long: int) -> void:
 	place = clampi(where, 0, GROUNDS.size() - 1)
 	set_minutes(how_long)
-	_calls = CALLS.filter(func(c): return GROUNDS[place]["herds"].has(c["kind"]))
+	_calls = _call_book().filter(func(c): return GROUNDS[place]["herds"].has(c["kind"]))
 
 func _place() -> Dictionary:
 	return GROUNDS[place]
+
+# What there is to hunt here. The safari has its own animals, calls and records.
+func _kinds() -> Dictionary:
+	return KINDS
+
+func _call_book() -> Array:
+	return CALLS
+
+func _records() -> Dictionary:
+	return Config.deer_records
+
+func _tally(n: int) -> String:
+	return "%d deer" % n
+
+func _none(more: String) -> String:
+	return "No deer " + more
+
+func _feeder() -> String:
+	return "feeder"
+
+func _tracks_kept() -> int:
+	return 6000
 
 func _take_rifle() -> void:
 	gun = DeerRifles.LIST[Config.deer_rifle]
@@ -161,7 +184,7 @@ func muzzle() -> Vector3:
 func surface_at(p: Vector3) -> String:
 	if not waters.is_empty() and _flat(_nearest_to(waters, p), p) < 5.0:
 		return "water"
-	return _place()["ground"]
+	return _zone(p)["ground"]
 
 func _surface_name(s: String) -> String:
 	return "Water." if s == "water" else ""
@@ -181,17 +204,18 @@ func _nearest(list: Array) -> Vector3:
 
 ## Ridges hide things from each other, and so do trees, more of them the further off it is.
 func _clear(eye: Vector3, target: Vector3) -> bool:
-	if _place()["hills"] > 4.0:
+	var land := _zone(target)
+	if land["hills"] > 4.0 or _zone(eye)["hills"] > 4.0:
 		for i in [0.2, 0.4, 0.6, 0.8]:
 			var p := eye.lerp(target, i)
 			if _ground_y(p) > p.y:
 				return false
-	var trees: float = _place()["trees"] * (0.5 if eye.y - _ground_y(eye) > 3.0 else 1.0)
+	var trees: float = land["trees"] * (0.5 if eye.y - _ground_y(eye) > 3.0 else 1.0)
 	if trees <= 0.0:
 		return true
 	var here := Vector2(floorf(target.x / 4.0) + 57.0 * floorf(eye.x / 5.0), floorf(target.z / 4.0) + 31.0 * floorf(eye.z / 5.0))
 	var luck := absf(fmod(sin(here.dot(Vector2(12.9898, 78.233))) * 43758.5453, 1.0))
-	return luck > trees * clampf(eye.distance_to(target) / _place()["sight"] * 1.6, 0.0, 1.5)
+	return luck > trees * clampf(eye.distance_to(target) / land["sight"] * 1.6, 0.0, 1.5)
 
 # ---------------------------------------------------------------- setting out
 
@@ -229,7 +253,7 @@ func _on_friend_ready() -> void:
 	_start_drive()
 
 func _somewhere(edge := 40.0) -> Vector3:
-	return Vector3(randf_range(-HALF + edge, HALF - edge), 0, randf_range(-HALF + edge, HALF - edge))
+	return Vector3(randf_range(-half + edge, half - edge), 0, randf_range(-half + edge, half - edge))
 
 ## A spot at least this far from everything in the lists.
 func _spaced(lists: Array, gap: float, edge := 40.0) -> Vector3:
@@ -246,7 +270,7 @@ func _spaced(lists: Array, gap: float, edge := 40.0) -> Vector3:
 
 func _around(p: Vector3, from: float, to: float) -> Vector3:
 	var q := p + Vector3(0, 0, randf_range(from, to)).rotated(Vector3.UP, randf() * TAU)
-	return Vector3(clampf(q.x, -HALF + 6, HALF - 6), 0, clampf(q.z, -HALF + 6, HALF - 6))
+	return Vector3(clampf(q.x, -half + 6, half - 6), 0, clampf(q.z, -half + 6, half - 6))
 
 func _lay_out() -> void:
 	wind = randf() * TAU
@@ -287,7 +311,7 @@ func _start_near(others: Array) -> Vector3:
 		var s: float = -absf(near - maxf(125.0, _place()["sight"] * 1.15)) + t[2] * 0.03 - _flat(p, Vector3.ZERO) * 0.05
 		for o in others:
 			s -= maxf(0.0, 330.0 - _flat(o, p)) * 2.0
-		if absf(p.x) < HALF - 15 and absf(p.z) < HALF - 15 and s > score:
+		if absf(p.x) < half - 15 and absf(p.z) < half - 15 and s > score:
 			score = s
 			best = p
 	return best + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
@@ -301,14 +325,17 @@ func _start_drive() -> void:
 			Net.send("tell", ["up", [_facts(b as Beast)]])
 	var left := "Stay as long as you like, and press Escape to pack up." if endless() else "You have %d minutes." % roundi(drive_seconds / 60.0)
 	var hello := "You and %s start in different places, and may end up after the same deer. Most deer wins. " % Net.friend if online else ""
-	Speech.now(hello + "%s. %s %s You have the %s, with %s, loaded. The wind is blowing %s. There are fresh tracks close by. G scans for footprints, and N walks to whatever you last found or asked about. After a hit, G also finds blood. U is the nearest water, O is the nearest feeder, H is the nearest %s, and K uses your deer call." % [
-		_place()["name"], _place()["about"], left, gun["name"], shell["name"], _wind_side(), _place()["seat"]])
+	Speech.now(_welcome(hello, left))
 	_say_friend_gun()
+
+func _welcome(hello: String, left: String) -> String:
+	return hello + "%s. %s %s You have the %s, with %s, loaded. The wind is blowing %s. There are fresh tracks close by. G scans for footprints, and N walks to whatever you last found or asked about. After a hit, G also finds blood. U is the nearest water, O is the nearest feeder, H is the nearest %s, and K uses your deer call." % [
+		_place()["name"], _place()["about"], left, gun["name"], shell["name"], _wind_side(), _place()["seat"]]
 
 # ---------------------------------------------------------------- moving about
 
 func _may_go(to: Vector3) -> bool:
-	if absf(to.x) > HALF or absf(to.z) > HALF:
+	if absf(to.x) > half or absf(to.z) > half:
 		_walk_to = null
 		_blocked("Deer fence. This is the edge of the ground.", "hedge")
 		return false
@@ -336,7 +363,7 @@ func _walk(dt: float) -> void:
 	var before := pos
 	super(dt)
 	_snap -= dt
-	if _noise > 0.0 and stance == STAND and _place()["feet"] == "wood" and randf() < dt * (0.12 if running else 0.035):
+	if _noise > 0.0 and stance == STAND and _zone(pos)["feet"] == "wood" and randf() < dt * (0.12 if running else 0.035):
 		Sfx.flat("twig", -4.0, randf_range(-0.2, 0.2), randf_range(0.93, 1.07))
 		_snap = 0.4
 	if _snap > 0.0:
@@ -358,7 +385,7 @@ func _pace_now(fast: bool) -> float:
 	return 5.2 if fast else [2.5, 1.2, 0.6, 0.0][stance]
 
 func _loudness(s: String) -> float:
-	return 1.3 if s == "water" else _place()["loud"]
+	return 1.3 if s == "water" else _zone(pos)["loud"]
 
 ## N sets off by itself to the last thing you asked about, or along the tracks. N again stops.
 func go_to_peg() -> void:
@@ -371,14 +398,17 @@ func go_to_peg() -> void:
 		Speech.now("Stopped.")
 		return
 	if _asked.is_empty():
-		Speech.now("Nowhere to go yet. Press G to scan for tracks, or ask for water, a feeder or a seat first.")
+		Speech.now("Nowhere to go yet. Press G to scan for tracks, or ask for water, a %s or a seat first." % _feeder())
 		return
 	if _flat(_asked["pos"], pos) < 1.7:
 		_arrived()
 		return
 	_walk_to = _asked["pos"]
 	_tracking = _asked["what"] in ["tracks", "blood trail"]
-	Speech.now("%s, %d metres. Press N to stop." % ["Following the " + _asked["what"] if _tracking else "Walking to the " + _asked["what"], roundi(_flat(_walk_to, pos))])
+	Speech.now("%s, %d metres. Press N to stop." % ["Following the " + _asked["what"] if _tracking else _going() + " to the " + _asked["what"], roundi(_flat(_walk_to, pos))])
+
+func _going() -> String:
+	return "Walking"
 
 func _arrived() -> void:
 	if _tracking or _asked.get("what", "") in ["tracks", "blood trail"] or _asked.has("struck"):
@@ -421,7 +451,7 @@ func pick_up() -> void:
 			downs.erase(d)
 			picked += 1
 			Sfx.flat("stance", -3.0)
-			Speech.now("You tag the %s.%s" % [d["label"], " %s more to find." % _deer(downs.size()).capitalize() if not downs.is_empty() else ""])
+			Speech.now("You tag the %s.%s" % [d["label"], " %s more to find." % _tally(downs.size()) if not downs.is_empty() else ""])
 			return
 	if _seat_near(pos) and phase == "drive":
 		var seat := _nearest(seats)
@@ -435,10 +465,10 @@ func pick_up() -> void:
 		_hid = true
 		Sfx.flat("ladder", -5.0)
 		var near := ""
-		for pair in [["water", waters], ["feeder", feeders]]:
+		for pair in [[_zone(pos)["water"], waters], [_feeder(), feeders]]:
 			var p := _nearest(pair[1])
 			if _flat(p, pos) < 95.0:
-				near += " The %s is %s." % [_place()["water"] if pair[0] == "water" else "feeder", _direction(p)]
+				near += " The %s is %s." % [pair[0], _direction(p)]
 		Speech.now("You climb into the %s. You are hidden, steady, and can see further.%s Wind %s." % [_place()["seat"], near, _wind_side()])
 		return
 	if downs.is_empty():
@@ -466,12 +496,12 @@ func _downwind() -> Vector3:
 func find_water() -> void:
 	if phase != "walk":
 		var p := _nearest(waters)
-		_ask(_place()["water"], p, _scent_note(p))
+		_ask(_zone(p)["water"], p, _scent_note(p))
 
 func find_feeder() -> void:
 	if phase != "walk":
 		var p := _nearest(feeders)
-		_ask("feeder", p, _scent_note(p))
+		_ask(_feeder(), p, _scent_note(p))
 
 func find_hide() -> void:
 	if phase != "walk":
@@ -486,7 +516,8 @@ func where_is_peg() -> void:
 		if _hid:
 			Speech.now("You are hidden.")
 			return
-		_ask(_place()["cover"], _nearest(covers), " Kneel or lie down there to hide.")
+		var c := _nearest(covers)
+		_ask(_zone(c)["cover"], c, " Kneel or lie down there to hide.")
 
 static func _age_text(age: float) -> String:
 	if age < 25.0:
@@ -517,7 +548,7 @@ func scan() -> void:
 			newest[t[3]] = [t[2], i]
 	if newest.is_empty():
 		Sfx.flat("scan", -8.0, 0.0, 0.8)
-		Speech.now("No tracks here. Try near water or a feeder.")
+		Speech.now("No tracks here. Try near water or a %s." % _feeder())
 		return
 	var best := -1
 	for h in newest:
@@ -546,7 +577,7 @@ func scan() -> void:
 		next = t
 	var fresh := "Fresh" if age < 180.0 else ("Fairly fresh" if age < 480.0 else ("Old" if age < 1500.0 else "Very old"))
 	Sfx.flat("scan_fresh" if age < 180.0 else "scan", -6.0)
-	var text := "%s %s tracks, %s, %s, %s. " % [fresh, KINDS[at[4]]["name"], NUMBERS[clampi(at[6], 1, 7)] + (" animals" if at[6] > 1 else " animal"), "running" if at[5] else "walking", _age_text(age)]
+	var text := "%s %s tracks, %s, %s, %s. " % [fresh, _kinds()[at[4]]["name"], NUMBERS[clampi(at[6], 1, 10)] + (" animals" if at[6] > 1 else " animal"), "running" if at[5] else "walking", _age_text(age)]
 	var where: Vector3 = next[0]
 	if last and _flat(where, pos) < 9.0:
 		var way: float = wrapf(rad_to_deg(next[1]) - yaw, -180.0, 180.0)
@@ -556,7 +587,7 @@ func scan() -> void:
 		text += "They lead %s." % side_name(_angle_to(where))
 	if age > 1500.0:
 		text += " Too old to be worth following."
-	_asked = {"what": "tracks", "pos": Vector3(clampf(where.x, -HALF + 3, HALF - 3), 0, clampf(where.z, -HALF + 3, HALF - 3)), "at": -99.0, "herd": best}
+	_asked = {"what": "tracks", "pos": Vector3(clampf(where.x, -half + 3, half - 3), 0, clampf(where.z, -half + 3, half - 3)), "at": -99.0, "herd": best}
 	Speech.now(text)
 
 func _angle_to(p: Vector3) -> float:
@@ -576,7 +607,7 @@ func use_call() -> void:
 	var c: Dictionary = _calls[call_at]
 	Sfx.flat(c["sound"], -4.0, 0.0, randf_range(0.97, 1.02))
 	if online:
-		Net.send("ask", ["call", [CALLS.find(c)]])
+		Net.send("ask", ["call", [_call_book().find(c)]])
 	if in_charge():
 		_hear_call(pos, c["kind"], 1)
 
@@ -587,9 +618,9 @@ func _hear_call(from: Vector3, kind: String, who: int) -> void:
 	var trust: float = [0.0, 1.0, 0.85, 0.45, 0.15][mini(recent.size(), 4)]
 	for h in herds.values():
 		var far := _flat(h["at"], from)
-		if far > 260.0 or h["plan"] in ["flee", "come", "hurt"]:
+		if far > 260.0 or h["plan"] in ["flee", "come", "hurt", "charge"]:
 			continue
-		if h["kind"] != kind:
+		if not _answers(kind, h["kind"]):
 			continue
 		var list := _members(h)
 		if list.is_empty():
@@ -613,8 +644,11 @@ func _hear_call(from: Vector3, kind: String, who: int) -> void:
 		elif far < 160.0:
 			_all_stop(h, "alert", randf_range(2.0, 5.0))
 
+func _answers(call_kind: String, herd_kind: String) -> bool:
+	return call_kind == herd_kind
+
 func _inside(p: Vector3) -> Vector3:
-	return Vector3(clampf(p.x, -HALF + 8, HALF - 8), 0, clampf(p.z, -HALF + 8, HALF - 8))
+	return Vector3(clampf(p.x, -half + 8, half - 8), 0, clampf(p.z, -half + 8, half - 8))
 
 # ---------------------------------------------------------------- seeing and shooting
 
@@ -622,11 +656,18 @@ func can_see(b: Bird) -> bool:
 	return (b as Beast).seen
 
 func _range(b: Bird) -> float:
-	return shell["reach"] * clampf(shell["power"] / KINDS[b.kind]["tough"], 0.45, 1.05)
+	return shell["reach"] * clampf(_punch(b.kind) / _kinds()[b.kind]["tough"], 0.45, 1.05)
+
+## Solid bullets go deep into the thickest animals, but slip straight through thin ones and do less harm.
+func _punch(kind: String) -> float:
+	var thick: float = _kinds()[kind].get("thick", 0.0)
+	if shell.has("solid"):
+		return shell["power"] + lerpf(-0.7, 0.45, thick)
+	return shell["power"] - 0.3 * thick
 
 ## Bigger deer are a bigger mark.
 func _tol(b: Bird) -> float:
-	return level["tol"] * clampf(pow(75.0 / maxf(b.pos.distance_to(muzzle()), 1.0), 0.75), 0.36, 1.2) * (0.85 + 0.25 * KINDS[b.kind]["chest"]) * (0.6 if (b as Beast).state == "run" else 1.0)
+	return level["tol"] * clampf(pow(75.0 / maxf(b.pos.distance_to(muzzle()), 1.0), 0.75), 0.36, 1.2) * (0.85 + 0.25 * _kinds()[b.kind]["chest"]) * (0.6 if (b as Beast).state == "run" else 1.0)
 
 func _safe_top() -> float:
 	return 3.0 + _place()["hills"] * 1.3
@@ -655,13 +696,13 @@ func _eyes(dt: float) -> void:
 		if b.seen:
 			new_ones[b.herd] = new_ones.get(b.herd, []) + [b]
 	for h in new_ones:
-		if run_time - _noticed.get(h, -99.0) > 30.0:
+		if run_time - _noticed.get(h, -99.0) > _notice_gap():
 			var list: Array = new_ones[h]
 			var b: Beast = list[0]
 			if not _noticed.has(h):
 				seen += _herd_size(h)
 			if b.state != "run":
-				_walk_to = null           # stop before they notice you
+				_spotted()
 			Speech.queue("%s in sight, %s, %s, %d metres." % [_group_text(list), DOING[b.state].get_slice(",", 0), side_name(_angle_to(b.pos)), roundi(_flat(b.pos, pos))])
 		_noticed[h] = run_time
 	for d in downs:
@@ -671,13 +712,26 @@ func _eyes(dt: float) -> void:
 	if online and friend_pos.distance_to(eye) < _sight() * 0.9 and _clear(eye, friend_pos + Vector3(0, 1, 0)) and not hidden(friend_pos, friend_posture):
 		_once("friend seen", 45.0, "You can see %s, %s." % [Net.friend, _direction(friend_pos)])
 
+## Stop before they notice you.
+func _spotted() -> void:
+	_walk_to = null
+
 func _herd_size(h: int) -> int:
 	return birds.filter(func(b): return b.herd == h).size()
+
+func _notice_gap() -> float:
+	return 30.0
 
 func _group_text(list: Array) -> String:
 	if list.size() == 1:
 		return list[0].label.left(1).to_upper() + list[0].label.substr(1)
-	return NUMBERS[clampi(list.size(), 1, 7)].capitalize() + " " + KINDS[list[0].kind]["name"]
+	return NUMBERS[clampi(list.size(), 1, 10)].capitalize() + " " + _kinds()[list[0].kind].get("many", _kinds()[list[0].kind]["name"])
+
+static func _a(name_: String) -> String:
+	return ("an " if name_.left(1) in "aeio" else "a ") + name_
+
+static func _first_big(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
 
 static func _deer(n: int) -> String:
 	return "%d deer" % n
@@ -689,7 +743,7 @@ static func _deer(n: int) -> String:
 ## and the more likely it is only wounded.
 func _connect(r: Rabbit, far: float, off: float, moving: bool) -> void:
 	var b := r as Beast
-	var weak := clampf(KINDS[b.kind]["tough"] * lerpf(0.88, 1.15, _heft(b)) - shell["power"], 0.0, 0.6)
+	var weak := clampf(_kinds()[b.kind]["tough"] * lerpf(0.88, 1.15, _heft(b)) - _punch(b.kind), 0.0, 0.6 + 0.9 * _kinds()[b.kind].get("thick", 0.0))
 	var bad := 0.04 + 0.45 * smoothstep(0.35, 1.2, off) + 0.3 * smoothstep(0.65, 1.1, far) + 0.55 * weak + (0.12 if moving else 0.0)
 	bad *= [0.6, 1.0, 1.15][Config.difficulty]
 	if b.wound != "":
@@ -698,7 +752,7 @@ func _connect(r: Rabbit, far: float, off: float, moving: bool) -> void:
 	var run := 0.0
 	if randf() < bad:
 		what = "gut" if randf() < 0.45 else "leg"
-	elif randf() > clampf(0.42 + 0.35 * (shell["power"] - KINDS[b.kind]["tough"]) - bad * 0.4, 0.15, 0.8) and b.wound == "":
+	elif randf() > clampf(0.42 + 0.35 * (_punch(b.kind) - _kinds()[b.kind]["tough"]) - bad * 0.4, 0.15, 0.8) and b.wound == "":
 		run = randf_range(18.0, 75.0) + 70.0 * bad      # hit well, but it goes some way before it drops
 	if online and not Net.host:
 		Net.send("ask", ["hit", [b.id, what, run]])
@@ -768,6 +822,7 @@ func _make_patient(h: Dictionary, what: String) -> void:
 	h["plan"] = "hurt"
 	h["hurt"] = what
 	h["runs"] = h.get("runs", 0)
+	h["speed"] = h.get("speed", 4.5)
 	h["until"] = run_time + (randf_range(100.0, 200.0) if what == "gut" else randf_range(260.0, 420.0))
 
 ## Away from the danger, not so far each time, then it lies down again.
@@ -782,7 +837,7 @@ func _limp_off(h: Dictionary, from: Vector3) -> void:
 	var far := randf_range(80.0, 150.0) * pow(0.72, h["runs"])
 	for i in 14:
 		h["goal"] = b.ground + away.rotated(Vector3.UP, randf_range(-0.4, 0.4) * (1.0 + i * 0.4)) * far
-		if absf(h["goal"].x) < HALF - 10 and absf(h["goal"].z) < HALF - 10:
+		if absf(h["goal"].x) < half - 10 and absf(h["goal"].z) < half - 10:
 			break
 	h["goal"] = _inside(h["goal"])
 	h["speed"] = maxf(2.2, (6.5 if h["hurt"] == "gut" else 5.6) * pow(0.82, h["runs"]))
@@ -882,8 +937,8 @@ func _scan_blood() -> bool:
 	return true
 
 ## How big it is, from 0 for the smallest of its kind to 1 for the biggest.
-static func _heft(b: Beast) -> float:
-	var kilos: Array = KINDS[b.kind]["kg"] if b.male else KINDS[b.kind]["her_kg"]
+func _heft(b: Beast) -> float:
+	var kilos: Array = _kinds()[b.kind]["kg"] if b.male else _kinds()[b.kind]["her_kg"]
 	return clampf(inverse_lerp(kilos[0], kilos[1], b.kg), 0.0, 1.0)
 
 ## What you can tell about it before you shoot. Close up you can count the points.
@@ -895,14 +950,17 @@ func _look_over(b: Beast) -> String:
 		return " %s one, with %d points." % ["An " + how if how == "ordinary sized" else "A " + how, b.points]
 	return " %s one. Too far to count the points." % ["An " + how if how == "ordinary sized" else "A " + how]
 
-static func _size_text(d: Dictionary) -> String:
+func _size_text(d: Dictionary) -> String:
 	return "%s, and weighs %d kilos" % ["It has %d antler points" % d["points"] if d["points"] > 0 else "It has no antlers", d["kg"]]
+
+func _best_rack(_kind: String) -> String:
+	return "the most points"
 
 func _prize(b: Bird) -> String:
 	var d := b as Beast
 	return "a %s, %s%d kilos" % [d.label, "%d points, " % d.points if d.points > 0 else "", d.kg]
 
-static func _note_big(list: Array, d: Dictionary) -> void:
+func _note_big(list: Array, d: Dictionary) -> void:
 	if d["kg"] > list[0]:
 		list[0] = d["kg"]
 		list[1] = d["label"]
@@ -919,20 +977,20 @@ func _find(d: Dictionary) -> String:
 	strikes.erase(d["id"])
 	_note_big(biggest, d)
 	var text := _size_text(d) + "."
-	var name: String = KINDS[d["kind"]]["name"]
-	var had: Array = Config.deer_records.get(d["kind"], [0, 0])
+	var name: String = _kinds()[d["kind"]]["name"]
+	var had: Array = _records().get(d["kind"], [0, 0])
 	var heavier: bool = d["kg"] > had[0]
 	var antlers: bool = d["points"] > had[1]
 	if had[0] == 0:
 		text += " Your first %s." % name
 	elif heavier and antlers:
-		text += " A new record! Your heaviest %s, with the most points." % name
+		text += " A new record! Your heaviest %s, with %s." % [name, _best_rack(d["kind"])]
 	elif heavier:
 		text += " A new record! Your heaviest %s." % name
 	elif antlers:
-		text += " A new record! Your most points on a %s." % name
+		text += " A new record! %s for %s." % [_first_big(_best_rack(d["kind"])), _a(name)]
 	if heavier or antlers:
-		Config.deer_records[d["kind"]] = [maxi(had[0], d["kg"]), maxi(had[1], d["points"])]
+		_records()[d["kind"]] = [maxi(had[0], d["kg"]), maxi(had[1], d["points"])]
 		Config.save()
 	return text
 
@@ -983,6 +1041,9 @@ func _bag(r: Rabbit, far: int, flying: bool) -> void:
 	_go_down(b, true)
 	Speech.queue("%s hit, %d metres%s. %s" % [_group_text([b]), far, ", on the run" if flying else "", "It leaps forward and runs." if b.run > 0.0 else "It drops where it stood."])
 
+func _thud(_kind: String) -> float:
+	return 1.0
+
 func _fall(dt: float) -> void:
 	for d in dying.duplicate():
 		var before: Vector3 = d["pos"]
@@ -992,13 +1053,13 @@ func _fall(dt: float) -> void:
 		d["drip"] += gone
 		if d["foot"] > 2.0:
 			d["foot"] = 0.0
-			Sfx.at("deer_run_" + _place()["feet"], d["pos"], 2.0, 16.0)
+			Sfx.at("deer_run_" + _zone(d["pos"])["feet"], d["pos"], 2.0, 16.0)
 		if d["drip"] > 3.5:
 			d["drip"] = 0.0
 			_spill(d["pos"], d["id"], "lung")
 		if _flat(d["pos"], d["to"]) < 0.05:
 			dying.erase(d)
-			Sfx.at("deer_fall", d["pos"], 5.0, 18.0)
+			Sfx.at("deer_fall", d["pos"], 5.0, 18.0, _thud(d["kind"]))
 			if not d["mine"]:
 				continue
 			downs.append(d)
@@ -1023,7 +1084,7 @@ func send_dog() -> void:
 			if best.is_empty() or _flat(strikes[id][0], pos) < _flat(best["pos"], pos):
 				best = {"what": "place where you hit the " + strikes[id][1], "pos": strikes[id][0], "more": " Press N to walk there, and G to find the blood.", "struck": id}
 	if best.is_empty():
-		Speech.now("You have no deer lying." if dying.is_empty() else "Wait for it to go down.")
+		Speech.now("You have " + _none("lying.").left(1).to_lower() + _none("lying.").substr(1) if dying.is_empty() else "Wait for it to go down.")
 		return
 	_ask(best["what"], best["pos"], best["more"])
 	if best.has("struck"):
@@ -1047,7 +1108,7 @@ func _shot_heard(loud: float, at: Vector3) -> void:
 # ---------------------------------------------------------------- the deer
 
 func _new_herd(kind: String, at: Vector3, with_past: bool) -> void:
-	var k: Dictionary = KINDS[kind]
+	var k: Dictionary = _kinds()[kind]
 	var h := {"id": _next_herd, "kind": kind, "at": at, "goal": at, "plan": "browse", "until": randf_range(10.0, 110.0), "pause": 0.0, "who": 0, "caller": Vector3.ZERO, "answer": INF}
 	_next_herd += 1
 	herds[h["id"]] = h
@@ -1068,8 +1129,9 @@ func _new_herd(kind: String, at: Vector3, with_past: bool) -> void:
 		var grand := pow(randf(), 2.0)
 		var kilos: Array = k["kg"] if b.male else k["her_kg"]
 		b.kg = roundi(clampf(lerpf(kilos[0], kilos[1], grand) * randf_range(0.95, 1.05), kilos[0] * 0.95, kilos[1] * 1.05))
-		if b.male:
-			b.points = clampi(roundi(lerpf(k["points"][0], k["points"][1], grand * 0.85 + randf() * 0.15)), k["points"][0], k["points"][1])
+		if b.male or k.has("her_points"):
+			var rack: Array = k["points"] if b.male else k["her_points"]
+			b.points = clampi(roundi(lerpf(rack[0], rack[1], grand * 0.85 + randf() * 0.15)), rack[0], rack[1])
 		b.ground = _down(_around(at, 0.0, 3.0 + 2.0 * i))
 		b.to = b.ground
 		b.state = "walk"
@@ -1081,7 +1143,7 @@ func _facts(b: Beast) -> Array:
 	return [b.id, b.kind, b.herd, b.male, b.ground, b.to, b.pace, b.state, b.kg, b.points]
 
 func _add_beast(b: Beast) -> void:
-	b.chest = KINDS[b.kind]["chest"]
+	b.chest = _kinds()[b.kind]["chest"]
 	b.pos = b.ground + Vector3(0, b.chest, 0)
 	b.told = b.state
 	birds.append(b)
@@ -1089,7 +1151,7 @@ func _add_beast(b: Beast) -> void:
 ## Footprints from before you arrived, leading up to where the herd is now.
 func _history(h: Dictionary, n: int) -> void:
 	var p: Vector3 = h["at"]
-	var when := -randf_range(1.0, 25.0)
+	var when := run_time - randf_range(1.0, 25.0)
 	var back := []
 	for leg in randi_range(3, 5):
 		var other: Vector3 = _somewhere() if randf() < 0.45 else _around((feeders + waters).pick_random(), 2.0, 8.0)
@@ -1142,7 +1204,7 @@ func _flee(h: Dictionary, from: Vector3) -> void:
 	var goal := Vector3.ZERO
 	for i in 12:
 		goal = h["at"] + away.rotated(Vector3.UP, randf_range(-0.5, 0.5) * (1.0 + i * 0.35)) * randf_range(130.0, 210.0)
-		if absf(goal.x) < HALF - 10 and absf(goal.z) < HALF - 10:
+		if absf(goal.x) < half - 10 and absf(goal.z) < half - 10:
 			break
 	h["goal"] = _inside(goal)
 	h["plan"] = "flee"
@@ -1162,8 +1224,9 @@ func _tell_sound(what: String, b: Beast) -> void:
 	_beast_sound(what, b)
 
 func _beast_sound(what: String, b: Beast) -> void:
-	var k: Dictionary = KINDS[b.kind]
-	Sfx.at(k["alarm" if what == "alarm" else "voice"], b.pos + Vector3(0, 0.5, 0), 0.0, k["carry"], randf_range(0.95, 1.04), true)
+	var k: Dictionary = _kinds()[b.kind]
+	var s = k["alarm" if what == "alarm" else "voice"]
+	Sfx.at(s.pick_random() if s is Array else s, b.pos + Vector3(0, 0.5, 0), 0.0, k["carry"], randf_range(0.95, 1.04), true)
 
 func _tell_crash(at: Vector3) -> void:
 	if online:
@@ -1171,7 +1234,7 @@ func _tell_crash(at: Vector3) -> void:
 	_crash(at)
 
 func _crash(at: Vector3) -> void:
-	if _place()["feet"] == "wood":
+	if _zone(at)["feet"] == "wood":
 		Sfx.at("deer_crash", at, 3.0, 20.0, randf_range(0.93, 1.05))
 
 func _fly(dt: float) -> void:
@@ -1207,17 +1270,20 @@ func _stride(b: Beast, dt: float) -> void:
 			b.foot = 0.0
 			var far := b.ground.distance_to(pos)
 			if far < (150.0 if fast else 75.0):
-				Sfx.at(("deer_run_" if fast else "deer_step_") + _place()["feet"], b.ground, 3.0 if fast else 0.0, 18.0 if fast else 13.0, randf_range(0.92, 1.08) * (1.12 if b.chest < 0.6 else (0.86 if b.chest > 1.2 else 1.0)))
+				_footfall(b, fast)
 		if b.printed > 6.0:
 			b.printed = 0.0
 			tracks.append([b.ground, b.face, run_time, b.herd, b.kind, fast, _herd_size(b.herd)])
-			if tracks.size() > 6000:
-				tracks = tracks.slice(1500)
+			if tracks.size() > _tracks_kept():
+				tracks = tracks.slice(_tracks_kept() / 4)
 	else:
 		b.vel = Vector3.ZERO
 	b.pos = b.ground + Vector3(0, b.chest * (0.5 if b.state == "rest" else 1.0), 0)
 	if b.eat:
 		b.eat.pos = b.pos
+
+func _footfall(b: Beast, fast: bool) -> void:
+	Sfx.at(("deer_run_" if fast else "deer_step_") + _zone(b.ground)["feet"], b.ground, 3.0 if fast else 0.0, 18.0 if fast else 13.0, randf_range(0.92, 1.08) * (1.12 if b.chest < 0.6 else (0.86 if b.chest > 1.2 else 1.0)))
 
 ## How worried one deer is by what it hears, sees and smells.
 func _worry(r: Rabbit, dt: float) -> void:
@@ -1230,7 +1296,7 @@ func _worry(r: Rabbit, dt: float) -> void:
 		var far := maxf(d.length(), 1.0)
 		var this: float = 18.0 * who["noise"] / far
 		var eye: Vector3 = who["pos"] + Vector3(0, EYE[who["low"]], 0)
-		if far < _place()["sight"] and _clear(eye, b.pos):
+		if far < _zone(b.pos)["sight"] and _clear(eye, b.pos):
 			# It sees far less behind it, and a head down feeding is easier to approach.
 			var ahead := cos(wrapf(atan2(-d.x, d.z) - b.face, -PI, PI))
 			this += 28.0 * QUIET[who["low"]] * (1.0 if who["noise"] > 0.0 else 0.16) * (0.25 if who["hid"] else 1.0) * (0.35 if ahead < -0.4 else 1.0) * (0.7 if b.state in ["feed", "drink"] else 1.0) / far
@@ -1240,7 +1306,7 @@ func _worry(r: Rabbit, dt: float) -> void:
 		if this > danger:
 			danger = this
 			worst = who["pos"]
-	danger *= _tune["wary"] * KINDS[b.kind]["keen"]
+	danger *= _tune["wary"] * _kinds()[b.kind]["keen"]
 	if danger > 0.5:
 		b.fear += (danger - 0.35) * 0.42 * dt
 		if b.fear > 0.45 and b.state != "run":
@@ -1289,15 +1355,19 @@ func _ponder(h: Dictionary, dt: float) -> void:
 	if run_time > h["until"]:
 		_set_off(h)
 		return
-	var what: String = {"browse": "feed", "feeder": "feed", "drink": "drink", "rest": "rest", "look": "alert"}[h["plan"]]
+	var what: String = {"browse": _idle(h["kind"]), "feeder": _idle(h["kind"]), "drink": "drink", "rest": "rest", "look": "alert"}[h["plan"]]
 	for b in list:
 		if b.pace > 0.0:
 			continue
 		if b.state != what:
 			_send_to(b, b.ground, 0.0, what)
-		elif what == "feed" and randf() < dt * 0.13:
+		elif what in ["feed", "prowl"] and randf() < dt * 0.13:
 			b.goal = h["goal"]
-			_send_to(b, _around(h["goal"], 0.0, 7.0 if h["plan"] == "feeder" else 14.0), randf_range(0.7, 1.0), "feed")
+			_send_to(b, _around(h["goal"], 0.0, 7.0 if h["plan"] == "feeder" else 14.0), randf_range(0.7, 1.0), what)
+
+## What it does when it has settled somewhere.
+func _idle(_kind: String) -> String:
+	return "feed"
 
 func _travel(h: Dictionary, list: Array, lead: Beast) -> void:
 	var left := _flat(h["goal"], lead.ground)
@@ -1319,7 +1389,7 @@ func _travel(h: Dictionary, list: Array, lead: Beast) -> void:
 	var pace := 2.2 if what == "come" else 1.5
 	if lead.pace <= 0.0:
 		if randf() < 0.22:
-			_all_stop(h, "alert" if randf() < 0.4 else "feed", randf_range(1.5, 5.0))    # stop, look, move on
+			_all_stop(h, "alert" if randf() < 0.4 else _idle(h["kind"]), randf_range(1.5, 5.0))    # stop, look, move on
 			return
 		var way: Vector3 = (h["goal"] - lead.ground)
 		way.y = 0.0
@@ -1373,7 +1443,7 @@ func _run_on(h: Dictionary, list: Array, lead: Beast) -> void:
 		if b.pace <= 0.0:
 			var way: Vector3 = h["goal"] - b.ground
 			way.y = 0.0
-			_send_to(b, b.ground + way.normalized().rotated(Vector3.UP, randf_range(-0.3, 0.3)) * minf(way.length() + 0.5, randf_range(16.0, 34.0)), randf_range(8.5, 10.5) * lerpf(0.75, 1.0, (level["speed"] - 0.62) / 0.38), "run")
+			_send_to(b, b.ground + way.normalized().rotated(Vector3.UP, randf_range(-0.3, 0.3)) * minf(way.length() + 0.5, randf_range(16.0, 34.0)), randf_range(8.5, 10.5) * lerpf(0.75, 1.0, (level["speed"] - 0.62) / 0.38) * _kinds()[b.kind].get("fast", 1.0), "run")
 
 func _tell_stamp(b: Beast) -> void:
 	if online:
@@ -1407,7 +1477,7 @@ func _countryside(dt: float) -> void:
 		var males := birds.filter(func(b): return b.male and b.wound == "" and b.state != "run" and b.fear < 0.4)
 		if not males.is_empty():
 			var b: Beast = males.pick_random()
-			if randf() < KINDS[b.kind]["speaks"]:
+			if randf() < _kinds()[b.kind]["speaks"]:
 				_tell_sound("voice", b)
 	for i in _feeds.size():
 		_feeds[i] -= dt
@@ -1440,9 +1510,9 @@ func _walk_in() -> void:
 	for i in 20:
 		p = _somewhere()
 		if randf() < 0.5:
-			p.x = signf(p.x) * (HALF - 10)
+			p.x = signf(p.x) * (half - 10)
 		else:
-			p.z = signf(p.z) * (HALF - 10)
+			p.z = signf(p.z) * (half - 10)
 		if _flat(p, pos) > 120.0 and (not online or _flat(p, friend_pos) > 120.0):
 			break
 	_new_herd(bag.pick_random(), p, false)
@@ -1487,7 +1557,7 @@ func _on_told(what: String, args: Array) -> void:
 	match what:
 		"up":
 			var f: Array = args[0]
-			if not KINDS.has(f[1]):
+			if not _kinds().has(f[1]):
 				return
 			var b := Beast.new()
 			b.id = f[0]
@@ -1500,7 +1570,7 @@ func _on_told(what: String, args: Array) -> void:
 			b.state = f[7]
 			b.kg = f[8]
 			b.points = f[9]
-			b.label = KINDS[b.kind]["male" if b.male else "female"]
+			b.label = _kinds()[b.kind]["male" if b.male else "female"]
 			_add_beast(b)
 		"leg":
 			var b := _bird(args[0]) as Beast
@@ -1544,9 +1614,9 @@ func _on_told(what: String, args: Array) -> void:
 func _on_asked(what: String, args: Array) -> void:
 	if what == "call":
 		# It sounds just like a deer, because that is the idea.
-		if phase == "drive" and args[0] >= 0 and args[0] < CALLS.size():
-			var c: Dictionary = CALLS[args[0]]
-			Sfx.at(c["sound"], friend_pos + Vector3(0, 1.2, 0), 0.0, KINDS[c["kind"]]["carry"], randf_range(0.97, 1.02), true)
+		if phase == "drive" and args[0] >= 0 and args[0] < _call_book().size():
+			var c: Dictionary = _call_book()[args[0]]
+			Sfx.at(c["sound"], friend_pos + Vector3(0, 1.2, 0), 0.0, c.get("carry", 0.0) if c.has("carry") else _kinds()[c["kind"]]["carry"], randf_range(0.97, 1.02), true)
 			if Net.host:
 				_hear_call(friend_pos, c["kind"], 2)
 	elif what == "hit":
@@ -1588,15 +1658,15 @@ func _end_drive() -> void:
 	_walk_to = null
 	reload_left = 0.0
 	phase = "final"
-	var text := ("The light has gone." if time_left < 1.0 else ("%s has packed up, so it is over." % _packer if _packer != "" else "You unload and pack up.")) + " You shot %s with %s." % [_deer(hits), _count(shots, "shot")]
+	var text := ("The light has gone." if time_left < 1.0 else ("%s has packed up, so it is over." % _packer if _packer != "" else "You unload and pack up.")) + " You shot %s with %s." % [_tally(hits), _count(shots, "shot")]
 	if online:
-		text += " %s shot %s with %s. %s" % [Net.friend, _deer(friend_hits), _count(friend_shots, "shot"), _standing()]
+		text += " %s shot %s with %s. %s" % [Net.friend, _tally(friend_hits), _count(friend_shots, "shot"), _standing()]
 	if not downs.is_empty() or not dying.is_empty():
-		text += " Helpers fetch the deer you did not tag."
+		text += " Helpers fetch what you did not tag."
 	if biggest[0] > 0:
-		text += " Your heaviest was a %s of %d kilos." % [biggest[1], biggest[0]]
+		text += " Your heaviest was %s of %d kilos." % [_a(biggest[1]), biggest[0]]
 	if not _wounded.is_empty():
-		text += " %s you wounded got away." % ("One deer" if _wounded.size() == 1 else _deer(_wounded.size()))
+		text += " %s you wounded got away." % (_tally(_wounded.size()))
 	Speech.now(text + " Press Enter to finish.")
 
 func _finish_day() -> void:
@@ -1631,12 +1701,12 @@ func call_bird() -> void:
 			more += " Too far to shoot with this rifle."
 		Speech.now("%s, %s, %s, %d metres.%s" % [_group_text([near]), DOING[near.state], side_name(_angle_to(near.pos)), roundi(_flat(near.pos, pos)), more])
 	elif heard:
-		Speech.now("No deer in sight, but something is moving %s." % side_name(_angle_to(heard.pos)))
+		Speech.now(_none("in sight, but something is moving %s.") % side_name(_angle_to(heard.pos)))
 	else:
-		Speech.now("No deer in sight.")
+		Speech.now(_none("in sight."))
 
 func status() -> void:
-	var score := "%s, %s. %s loaded.%s" % [_deer(hits), _count(shots, "shot"), _count(loaded(), "round"), " %s to tag." % _deer(downs.size()) if not downs.is_empty() else ""]
+	var score := "%s, %s. %s loaded.%s" % [_tally(hits), _count(shots, "shot"), _count(loaded(), "round"), " %s to tag." % _tally(downs.size()) if not downs.is_empty() else ""]
 	if phase == "drive":
 		score = _clock_text("left") + score
 	if online:

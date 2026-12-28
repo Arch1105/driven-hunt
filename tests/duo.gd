@@ -24,7 +24,7 @@ func _ready() -> void:
 	if a.size() > 7: speed = float(a[7])
 	if a.size() > 8: special = a[8]
 	if a.size() > 9: ground = int(a[9])
-	Config.best_deer = 99999
+	Config.best_deer = 99999; Config.best_safari = 99999; Config.atv = true; Config.petrol = 20.0; Config.cans = 2
 	if ground >= 5: Config.deer_rifle = 1; Config.deer_load = "243-80"
 	seed(11 if who == "host" else 77)
 	Config.last_version = Updater.version
@@ -43,14 +43,14 @@ func _ready() -> void:
 		m.screen = "code"; m._typed = Net.my_code(); m._typed_done()
 func finish() -> void:
 	var f := FileAccess.open(file, FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
-	if marks != "": print("DUO %s %s" % [who, marks])
+	if marks != "": print("DUO %s %s%s" % [who, marks, extra])
 	print("DUO %s heard friend's shots: %s" % [who, heard]); Net.close(); get_tree().quit()
 func pick(i: int) -> void:
 	m.index = i; m._choose()
 func _process(d: float) -> void:
 	if m == null: return
 	match m.screen:
-		"modes": pick({"pheasant": 0, "flight": 1, "rabbits": 2, "deer": 3}[modes[rounds]])
+		"modes": pick({"pheasant": 0, "flight": 1, "rabbits": 2, "deer": 3, "safari": 4}[modes[rounds]])
 		"pegs": pick(4)
 		"sites": pick(1)
 		"others": pick(2)
@@ -96,8 +96,28 @@ func _process(d: float) -> void:
 			g.yaw = rad_to_deg(atan2(d2.x, -d2.z)); g.pitch = rad_to_deg(atan2(d2.y, Vector2(d2.x, d2.z).length()))
 			if randf() < 0.3: g.fire(0 if g.gun["type"] != "sxs" or g.chamber[0] else 1)
 
+var _acts := 0
+## The guest rides the ATV for a while. With "charge", the host sends buffalo at each player in turn.
+func _drive_about(g: Safari) -> bool:
+	if special == "charge" and who == "host" and _acts < 4 and g.run_time > 45.0 + 45.0 * _acts:
+		_acts += 1
+		var at: Vector3 = g.friend_pos if _acts % 2 == 1 else g.pos
+		g._new_herd("buffalo", at + Vector3(45, 0, 0), false)
+		g._charge(g.herds[g._next_herd - 1], 2 if _acts % 2 == 1 else 1)
+	extra = " knocks %d driven %d petrol %.1f asleep %d tracks %d friend posture %d engine %s" % [g.knocks, g.driven, Config.petrol, g.asleep.size(), g.tracks.size(), g.friend_posture, g._friend_engine != null]
+	if g._down_for > 0.0 or g._pouring > 0.0: return true
+	if who == "join" and special != "charge" and g.run_time < 130.0:
+		if g.stance != Rabbits.RIDE:
+			if g._walk_to == null: g.atv(); if g.stance != Rabbits.RIDE: g.go_to_peg()
+		elif g._walk_to == null: g.find_camp(); g.go_to_peg()
+		return true
+	if g.stance == Rabbits.RIDE: g._walk_to = null; g.atv(); return true
+	return false
+var extra := ""
+
 ## Follow tracks towards deer, and blow the call now and then.
 func _stalk(g: Deer) -> void:
+	if g is Safari and _drive_about(g): return
 	marks = "blood %d, wounded by me %d, trails ended %s, my biggest %s, friend's %s" % [g.blood.size(), g._wounded.size(), g.ended.values(), g.biggest, g.friend_biggest]
 	if g.best_target():
 		if g.stance == Rabbits.STAND: g.kneel()

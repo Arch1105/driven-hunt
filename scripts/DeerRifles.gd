@@ -28,6 +28,12 @@ const LIST := [
 		"tol": 1.12, "swing": 0.8, "kick": 3.0, "wait": 1.3, "reload": 3.5, "action": "bolt_match", "load": "300-180", "sounds": "ds_magnum"},
 	{"name": "CZ 550, .375 Holland and Holland magnum", "bore": "375", "type": "bolt", "shots": 4, "quiet": false, "about": "Bolt action, four shots. A big game rifle. It will drop a bull moose or elk where it stands, and little runs far after being hit. Heavy, slow to move, with a tremendous kick.",
 		"tol": 0.98, "swing": 0.75, "kick": 3.4, "wait": 1.3, "reload": 3.6, "action": "rifle_bolt", "load": "375-270", "sounds": "ds_308"},
+	{"name": "Rigby Big Game, .416", "bore": "416", "type": "bolt", "shots": 4, "quiet": false, "about": "Bolt action, four shots. A true big game rifle for Africa. Stops a buffalo, and with solid bullets it will take an elephant. Heavy, with a huge kick.",
+		"tol": 0.98, "swing": 0.72, "kick": 3.9, "wait": 1.35, "reload": 3.7, "action": "rifle_bolt", "load": "416-400", "sounds": "ds_416"},
+	{"name": "Winchester Model 70, .458 magnum", "bore": "458", "type": "bolt", "shots": 3, "quiet": false, "about": "Bolt action, three shots. Made for elephant, rhino and hippo at close range. Not for long shots.",
+		"tol": 0.94, "swing": 0.72, "kick": 4.3, "wait": 1.35, "reload": 3.6, "action": "rifle_bolt", "load": "458-500s", "sounds": "ds_458"},
+	{"name": "Holland and Holland double rifle, .470 Nitro Express", "bore": "470", "type": "double", "shots": 2, "quiet": false, "about": "Two barrels and two shots, as quick as you can press. The best rifle in the world for stopping a charge, with the most power of all. Close range only, and slow to reload.",
+		"tol": 0.95, "swing": 0.95, "kick": 4.6, "wait": 0.32, "reload": 3.4, "action": "", "load": "470-500", "sounds": "ds_470"},
 ]
 
 const LOADS := {
@@ -51,7 +57,14 @@ const LOADS := {
 	"300-150": {"name": "150 grain copper", "bore": "300", "speed": 1010.0, "reach": 325.0, "power": 1.6, "noise": 400.0, "tol": 0.97, "for": "The flattest shooting deer load of all."},
 	"300-180": {"name": "180 grain soft point", "bore": "300", "speed": 915.0, "reach": 320.0, "power": 1.9, "noise": 400.0, "for": "Steady, and with power to spare."},
 	"375-270": {"name": "270 grain soft point", "bore": "375", "speed": 820.0, "reach": 245.0, "power": 2.7, "noise": 390.0, "for": "Flatter, for elk and moose across open ground."},
-	"375-300": {"name": "300 grain round nose", "bore": "375", "speed": 760.0, "reach": 205.0, "power": 3.1, "noise": 390.0, "for": "The heaviest of all, for the biggest bulls at closer range."},
+	"375-300": {"name": "300 grain round nose", "bore": "375", "speed": 760.0, "reach": 205.0, "power": 3.1, "noise": 390.0, "for": "Heavy, for the biggest bulls at closer range."},
+	"375-300s": {"name": "300 grain solid", "bore": "375", "speed": 760.0, "reach": 195.0, "power": 3.1, "noise": 390.0, "solid": true, "for": "Goes deep. Only for elephant, rhino and hippo. It slips straight through anything smaller."},
+	"416-400": {"name": "400 grain soft point", "bore": "416", "speed": 725.0, "reach": 190.0, "power": 3.6, "noise": 410.0, "for": "For buffalo, lion and eland."},
+	"416-400s": {"name": "400 grain solid", "bore": "416", "speed": 725.0, "reach": 180.0, "power": 3.6, "noise": 410.0, "solid": true, "for": "Goes deep, for elephant, rhino and hippo."},
+	"458-500": {"name": "500 grain soft point", "bore": "458", "speed": 640.0, "reach": 155.0, "power": 4.0, "noise": 420.0, "for": "For buffalo and lion close in."},
+	"458-500s": {"name": "500 grain solid", "bore": "458", "speed": 640.0, "reach": 150.0, "power": 4.0, "noise": 420.0, "solid": true, "for": "The elephant load."},
+	"470-500": {"name": "500 grain soft point", "bore": "470", "speed": 655.0, "reach": 135.0, "power": 4.2, "noise": 430.0, "for": "Stops a charging lion or buffalo in its tracks."},
+	"470-500s": {"name": "500 grain solid", "bore": "470", "speed": 655.0, "reach": 130.0, "power": 4.2, "noise": 430.0, "solid": true, "for": "For elephant, rhino and hippo."},
 }
 
 static func fits(rifle: int, id: String) -> bool:

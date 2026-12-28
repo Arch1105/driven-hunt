@@ -19,13 +19,13 @@ const TIMES := [["10 minutes", 10], ["20 minutes", 20], ["No time limit. Stay as
 const EDGE := 135.0
 const GRAVITY := 9.8
 
-enum {STAND, KNEEL, LIE, SIT}            # sitting is only for the high seats in deer stalking
-const POSTURE := ["standing", "kneeling", "lying down", "up in a high seat"]
-const EYE := [1.5, 0.9, 0.35, 4.2]
-const PACE := [2.0, 1.0, 0.5, 0.0]
-const SEES := [1.0, 0.92, 0.7, 1.3]      # how far you can see, compared with standing
-const QUIET := [1.0, 0.45, 0.16, 0.12]        # how much of you can be heard and seen
-const SWAY := [0.95, 0.42, 0.12, 0.2]        # degrees the rifle wanders
+enum {STAND, KNEEL, LIE, SIT, RIDE}      # sitting is for the high seats in deer stalking, riding for the safari
+const POSTURE := ["standing", "kneeling", "lying down", "up in a high seat", "riding an ATV"]
+const EYE := [1.5, 0.9, 0.35, 4.2, 1.5]
+const PACE := [2.0, 1.0, 0.5, 0.0, 0.0]
+const SEES := [1.0, 0.92, 0.7, 1.3, 1.0]      # how far you can see, compared with standing
+const QUIET := [1.0, 0.45, 0.16, 0.12, 1.0]        # how much of you can be heard and seen
+const SWAY := [0.95, 0.42, 0.12, 0.2, 1.0]        # degrees the rifle wanders
 
 const LOUD := {"grass": 1.0, "straw": 1.55, "leaves": 1.7, "sand": 0.6}
 const AIMING := [{"tol": 3.4, "wary": 0.7}, {"tol": 2.0, "wary": 1.0}, {"tol": 1.3, "wary": 1.25}]
@@ -266,7 +266,7 @@ func _notice_cover() -> void:
 	if now != _hid:
 		_hid = now
 		if stance != SIT:
-			Speech.queue("Hidden in the %s." % _place()["cover"] if now else "Out of cover.")
+			Speech.queue("Hidden in the %s." % _zone(pos)["cover"] if now else "Out of cover.")
 
 ## Tells you where something is. Press the same key again to turn and face it.
 func _ask(what: String, p: Vector3, more := "") -> void:
@@ -398,7 +398,7 @@ func lead_point(b: Bird) -> Vector3:
 
 ## How far you can pick one out from where you are. Lower down you see less.
 func _sight() -> float:
-	return _place()["sight"] * SEES[stance]
+	return _zone(pos)["sight"] * SEES[stance]
 
 func can_see(b: Bird) -> bool:
 	return b.pos.distance_to(muzzle()) < _sight()
@@ -483,7 +483,8 @@ func fire(trigger := 0) -> void:
 		return
 	chamber[chamber.find(true)] = false
 	_fire_wait = gun["wait"]
-	_action = [0.06 if gun["type"] == "semi" else 0.3, gun["action"]]
+	if gun["action"] != "":
+		_action = [0.06 if gun["type"] == "semi" else 0.3, gun["action"]]
 	shots += 1
 	drive_shots += 1
 	var loud := _shot_noise(_my_rifle(), load_id)
@@ -644,6 +645,9 @@ func start_reload() -> void:
 		reload_left = 0.5
 		return
 	reload_left = gun["reload"]
+	if gun["type"] == "double":
+		_mag_cues = [[reload_left - 0.1, "gun_open"], [reload_left - 1.3, "shell_in"], [reload_left - 2.0, "shell_in"], [0.35, "gun_close"]]
+		return
 	_mag_cues = [[reload_left - 0.15, "mag_out"], [reload_left - 1.5, "mag_in"], [0.75, gun["action"]]]
 
 func _reload(dt: float) -> void:

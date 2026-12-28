@@ -2,7 +2,7 @@ extends Node
 ## Drives the real menus and game with key events only.
 var m
 var bad := 0
-const KEEP := ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "click_volume", "click_range", "ambience", "effects", "aim_guide", "best", "best_flight", "best_rabbits", "best_deer"]
+const KEEP := ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "click_volume", "click_range", "ambience", "effects", "aim_guide", "best", "best_flight", "best_rabbits", "best_deer", "atv", "petrol", "cans"]
 func key(k: Key, hold := 0.0) -> void:
 	for down in [true, false]:
 		var e := InputEventKey.new()
@@ -28,7 +28,7 @@ func _ready() -> void:
 	m = load("res://Main.tscn").instantiate()
 	add_child(m)
 	await get_tree().create_timer(0.9).timeout
-	expect("main menu spoken", "Choose your gun" in Speech.last and "1 of 11" in Speech.last)
+	expect("main menu spoken", "Choose your gun" in Speech.last and "1 of 14" in Speech.last)
 	await key(KEY_ENTER); expect("shotgun or rifle", m.screen == "kinds" and "Shotgun" in Speech.last)
 	await key(KEY_ENTER); expect("gun menu", m.screen == "guns" and "Silver Pigeon" in Speech.last)
 	await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_ENTER); expect("cartridge menu", m.screen == "loads" and "32 gram" in Speech.last)
@@ -117,7 +117,7 @@ func _ready() -> void:
 	m.game.drive = 5; m.game.phase = "final"; await key(KEY_ENTER); await get_tree().create_timer(0.2).timeout
 	expect("end of day results", m.screen == "results" and m.game == null)
 	await key(KEY_ENTER); expect("back to main menu", m.screen == "main")
-	for i in 6: await key(KEY_DOWN)
+	for i in 9: await key(KEY_DOWN)
 	await key(KEY_ENTER); expect("asks for name", "Type your name" in Speech.last)
 	for ch in "Jo": await letter(ch)
 	expect("name read back", Speech.last == "Jo")
