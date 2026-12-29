@@ -16,7 +16,7 @@ func _ready() -> void:
 			if shown.get(k, 0) < (2 if type in ["count", "kilos", "rack"] else 1): shown[k] = shown.get(k, 0) + 1; print("  ", Tasks.LEVELS[level], ". ", text, " | ", Tasks.hint(t) if shown[k] == 1 else "")
 			if t["kilos"] == 0 and t["rack"] == 0: continue
 			# Meet random herds of what it asks for until it is done.
-			var met := 0; var pool: Array = t["kinds"] if not t["kinds"].is_empty() else kinds.keys()
+			var met := 0; var pool: Array = t["kinds"] if not t["kinds"].is_empty() else kinds.keys().filter(func(q): return maxi(kinds[q]["kg"][1], kinds[q]["her_kg"][1]) > t["kilos"] and maxi(kinds[q]["points"][1], kinds[q].get("her_points", [0, 0])[1]) >= t["rack"])
 			while t["done"] < t["need"] and met < 3000:
 				var kind: String = pool.pick_random(); var n := randi_range(kinds[kind]["group"][0], kinds[kind]["group"][1])
 				for j in n:
@@ -81,7 +81,7 @@ func _ready() -> void:
 		if f is Deer:
 			f.was_online = true; Net.friend = "Gina"; Config.tasks = [Tasks.BLANK.merged({"mode": f._mode(), "need": 1}, true)]
 			var due: int = f._score_of(b.kind, b.kg, b.points, [[1, "heart"]])["all"]; f._resolve(b.id, "kill", 0.0, 1, "heart"); f._fall(0.1)
-			expect("points", f.points == due and f.top[0] == due); f.pos = f.downs[0]["pos"]; f.pick_up(); expect("points told, no task", "It scores %d" % due in Speech.last and not "Task" in Speech.last and Config.tasks.size() == 1); print("   ", Speech.last)
+			expect("no points yet", f.points == 0 and f.top[0] == 0 and "to tag, or you get no points" in f._time_note()); f.status(); expect("one to tag", "1 animal to tag" in Speech.last or "one deer to tag" in Speech.last.to_lower() or "1 deer to tag" in Speech.last); f.pos = f.downs[0]["pos"]; f.pick_up(); expect("points", f.points == due and f.top[0] == due and f._time_note() == ""); expect("points told, no task", "It scores %d" % due in Speech.last and not "Task" in Speech.last and Config.tasks.size() == 1); print("   ", Speech.last)
 			f.tell_tasks(); expect("not online", "by yourself" in Speech.last)
 		f.free()
 	print("TASKS bad=", bad); get_tree().quit(bad)

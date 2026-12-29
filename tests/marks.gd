@@ -42,6 +42,19 @@ func _ready() -> void:
 	print(g._tag_text({"kind": "crocodile", "kg": 700, "points": 500, "marks": [[1, "lung"]], "id": 1}), " | ", Safari.points_help())
 	var f := Safari.new(); f.set_up(0, 0); add_child(f); f.set_process(false); f.begin(); f.was_online = true
 	f._new_herd("zebra", f.pos + Vector3(0, 0, -60), false); var z: Deer.Beast = f.birds[-1]; var due: int = Safari._worth("zebra", z.kg, z.points, [[1, "heart"]])["all"]
-	f._resolve(z.id, "kill", 0.0, 1, "heart"); f.status(); print("after the friend left: ", f.points, " of ", due, " ", Speech.last, f.top)
+	f._resolve(z.id, "kill", 0.0, 1, "heart")
+	if f.points != 0: bad += 1; print("BAD points before tagging")
+	f._fall(0.1); f.pos = f.downs[0]["pos"]; f.pick_up(); f.status(); print("after the friend left: ", f.points, " of ", due, " ", Speech.last, f.top)
 	if f.points != due or f.top[0] != due: bad += 1; print("BAD score alone")
+	# What your friend shoots only counts when they say they have tagged it, once, and not what they leave lying.
+	for i in 2: f._new_herd("topi", f.pos + Vector3(0, 0, -60), false)
+	var one: Deer.Beast = f.birds[-1]; var two: Deer.Beast = f.birds[-2]; var worth: int = Safari._worth("topi", one.kg, one.points, [[2, "heart"]])["all"]
+	for q in [one, two]: q.marks = [[2, "heart"]]; Net.host = true; f._award(q, 2)
+	if f.friend_points != 0 or f._friend_waiting.size() != 2: bad += 1; print("BAD friend scored before tagging")
+	f._on_told("tagged", [one.id]); f._on_told("tagged", [one.id]); f._on_told("tagged", [99999])
+	if f.friend_points != worth or f._friend_waiting.size() != 1: bad += 1; print("BAD friend score ", f.friend_points, " ", worth)
+	print(Speech.last, " | ", f.kill_log.slice(-2))
+	f._new_herd("okapi", f.pos + Vector3(0, 0, -60), false); f._resolve(f.birds[-1].id, "kill", 0.0, 1, "heart"); var had: int = f.points
+	f._end_drive(); print(Speech.last)
+	if f.points != had or f.untagged != 1 or f.friend_untagged != 1 or not "no points" in Speech.last or not "Not tagged" in f.kill_log[-1][1]: bad += 1; print("BAD left lying ", f.untagged, f.friend_untagged, f.kill_log[-1])
 	print("MARKS bad=", bad); get_tree().quit(bad)

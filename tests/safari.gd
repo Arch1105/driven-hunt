@@ -58,7 +58,7 @@ func _ready() -> void:
 					if randf() < 0.1: g.use_call()
 		var s0 := Time.get_ticks_usec(); g.step(dt); var us := Time.get_ticks_usec() - s0
 		worst = maxi(worst, us); total += us
-		if not g.pos.is_finite() or absf(g.pos.x) > 2001: bad.append(g.pos)
+		if not g.pos.is_finite() or absf(g.pos.x) > 3001: bad.append(g.pos)
 	print("worst ms %.1f mean ms %.2f birds most %d tracks %d herds %d asleep %d bad %d" % [worst / 1000.0, total / 1000.0 / n, most, g.tracks.size(), g.herds.size(), g.asleep.size(), bad.size()])
 	print("lands ", lands.keys(), " states ", states)
 	print("petrol %.1f cans %d knocks %d driven %d" % [Config.petrol, Config.cans, g.knocks, g.driven])

@@ -2,6 +2,14 @@ class_name Changes
 ## The change log in the main menu, newest first. Add a version here before every release.
 
 const LIST := [
+	["1.11.0", "29 December 2026", [
+		"Twenty two new animals on safari, alone and online, which makes forty five: sable, roan, okapi, mountain nyala, sitatunga, lechwe, addax, Barbary sheep, klipspringer, baboon, yellow-backed duiker, red river hog, gerenuk, lesser kudu, dik-dik, African wild dog, caracal, Thomson's gazelle, topi, black wildebeest, brown hyena and black-backed jackal.",
+		"The safari map is now six kilometres across instead of four. Everything you already know is still in the same place. Round the outside are six new kinds of country: the Kalahari, the Ethiopian highlands, dry thornland, great plains, miombo woodland and a papyrus swamp, each with its own camp and sounds.",
+		"The animals are no closer together than before, and they keep to the country they belong to.",
+		"Online deer stalking and safari: you only get the points for an animal once you tag it. Anything not tagged when it ends scores nothing. You are told when your friend tags something, T says how many you have left to tag, and you are reminded before time runs out.",
+		"Four new calls: jackal howl, small antelope whistle, sheep call and baboon bark.",
+		"New named tasks for the safari.",
+		"Both players need this version to play online together."]],
 	["1.10.0", "28 December 2026", [
 		"Tasks, in the main menu, for deer and safari when you play by yourself. Accept up to three at a time, such as six lions over a certain weight, or three deer with more than eight antler points. They come in easy, medium and hard.",
 		"While hunting, I reads your tasks and how far you have got.",

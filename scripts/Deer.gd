@@ -110,6 +110,9 @@ var points := 0                        # online only
 var friend_points := 0
 var top := [0, ""]                     # the one worth most, yours and theirs
 var friend_top := [0, ""]
+var untagged := 0                       # shot but never tagged, so worth nothing online
+var friend_untagged := 0
+var _friend_waiting := {}              # what your friend has shot and not tagged: which animal, then its points and name
 var tasks_won: Array = []              # finished on this trip
 var _wounded := {}                     # deer you wounded that are still alive
 var _me := 1
@@ -339,7 +342,7 @@ func _start_drive() -> void:
 		for b in birds:
 			Net.send("tell", ["up", [_facts(b as Beast)]])
 	var left := "Stay as long as you like, and press Escape to pack up." if endless() else "You have %d minutes." % roundi(drive_seconds / 60.0)
-	var hello := "You and %s start in different places, and may end up after the same deer. Most points wins. " % Net.friend if online else ""
+	var hello := "You and %s start in different places, and may end up after the same deer. Most points wins, and you only get the points once you tag what you shoot. " % Net.friend if online else ""
 	var jobs := ""
 	if not was_online:
 		Tasks.set_off(_mode())
@@ -473,6 +476,10 @@ func pick_up() -> void:
 			picked += 1
 			Sfx.flat("stance", -3.0)
 			var how := _tag_text(d)
+			if was_online:                 # it still counts if your friend leaves and you carry on
+				points += _score(d, top)
+				if online:
+					Net.send("tell" if Net.host else "ask", ["tagged", [d["id"]]])
 			var news := _for_tasks(d)
 			Speech.now("You tag the %s.%s%s%s" % [d["label"], " " + how if how != "" else "", " %s more to find." % _tally(downs.size()) if not downs.is_empty() else "", news])
 			return
@@ -1069,10 +1076,10 @@ func _shot_text(kind: String, marks: Array) -> String:
 	return "Hit %d times: %s." % [list.size(), ", then ".join(list)]
 
 ## What you learn when you tag it, which is then kept with the kill.
-func _tag_text(d: Dictionary) -> String:
+func _tag_text(d: Dictionary, tagged := true) -> String:
 	var text := _shot_text(d["kind"], d["marks"])
 	if was_online:
-		text += (" " if text != "" else "") + _score_text(d)
+		text += (" " if text != "" else "") + (_score_text(d) if tagged else "Not tagged, so no points.")
 	if d.has("told"):
 		return text
 	d["told"] = true
@@ -1124,19 +1131,43 @@ func _score_text(d: Dictionary) -> String:
 
 ## Told with what your friend shot.
 func _friend_score(b: Beast) -> String:
-	return "" if b.marks.is_empty() else ", %s, scoring %d" % [_mark_name(b.kind, b.marks[-1][1]), _score_of(b.kind, b.kg, b.points, b.marks)["all"]]
+	return "" if b.marks.is_empty() else ", %s, worth %d points when tagged" % [_mark_name(b.kind, b.marks[-1][1]), _score_of(b.kind, b.kg, b.points, b.marks)["all"]]
 
 func _award(b: Bird, who: int) -> void:
 	if who > 0 and (who == 1) != Net.host:
-		friend_points += _score(b as Beast, friend_top)
+		var d := b as Beast
+		_friend_waiting[b.id] = {"kind": d.kind, "kg": d.kg, "points": d.points, "marks": d.marks, "label": d.label}
 	super(b, who)
 
-func _score(b: Beast, best: Array) -> int:
-	var n: int = _score_of(b.kind, b.kg, b.points, b.marks)["all"]
+## Points are only given for tagging.
+func _score(d: Dictionary, best: Array) -> int:
+	var n: int = _score_of(d["kind"], d["kg"], d["points"], d["marks"])["all"]
 	if n > best[0]:
 		best[0] = n
-		best[1] = b.label
+		best[1] = d["label"]
 	return n
+
+func _friend_tagged(id: int) -> void:
+	if not _friend_waiting.has(id) or phase == "over":
+		return
+	var d: Dictionary = _friend_waiting[id]
+	_friend_waiting.erase(id)
+	var n := _score(d, friend_top)
+	friend_points += n
+	friend_untagged = _friend_waiting.size() if phase == "final" else 0
+	Speech.queue("%s has tagged the %s, %d points." % [Net.friend, d["label"], n])
+	for one in kill_log:
+		if one[0] == id:
+			one[1] = one[1].replace("when tagged", "and now tagged")
+
+## So nobody runs out of time with animals still lying there.
+func _time_note() -> String:
+	var n := _to_tag()
+	return " You still have %s to tag, or you get no points for %s." % [_tally(n), "it" if n == 1 else "them"] if was_online and n > 0 else ""
+
+## Yours that are down or falling, and not tagged yet.
+func _to_tag() -> int:
+	return (downs + dying).filter(func(d): return d["mine"]).size()
 
 func _standing() -> String:
 	if points == friend_points:
@@ -1207,8 +1238,6 @@ func _go_down(b: Beast, mine: bool) -> void:
 
 func _bag(r: Rabbit, far: int, flying: bool) -> void:
 	var b := r as Beast
-	if was_online:                     # it still counts if your friend leaves and you carry on
-		points += _score(b, top)
 	hits += 1
 	drive_hits += 1
 	by_kind[b.label] = by_kind.get(b.label, 0) + 1
@@ -1732,6 +1761,9 @@ func _calm() -> void:
 # ---------------------------------------------------------------- with a friend
 
 func _on_told(what: String, args: Array) -> void:
+	if what == "tagged":                 # may arrive just after the end
+		_friend_tagged(args[0])
+		return
 	if phase == "walk":
 		match what:
 			"land":
@@ -1814,6 +1846,8 @@ func _on_asked(what: String, args: Array) -> void:
 			Sfx.at(c["sound"], friend_pos + Vector3(0, 1.2, 0), 0.0, c.get("carry", 0.0) if c.has("carry") else _kinds()[c["kind"]]["carry"], randf_range(0.97, 1.02), true)
 			if Net.host:
 				_hear_call(friend_pos, c["kind"], 2)
+	elif what == "tagged":
+		_friend_tagged(args[0])
 	elif what == "hit":
 		if Net.host and phase == "drive":
 			_resolve(args[0], args[1], args[2], 2, args[3] if BODY.has(args[3]) or args[3] == "lung" else "")
@@ -1846,8 +1880,10 @@ func _end_drive() -> void:
 	for d in downs + dying:
 		if d["mine"]:
 			_find(d)
-			_tag_text(d)
+			_tag_text(d, false)
 			news += _for_tasks(d)
+	untagged = _to_tag()
+	friend_untagged = _friend_waiting.size()
 	for b in birds:
 		_quiet(b as Rabbit)
 	birds.clear()
@@ -1859,8 +1895,8 @@ func _end_drive() -> void:
 	var text := ("The light has gone." if time_left < 1.0 else ("%s has packed up, so it is over." % _packer if _packer != "" else "You unload and pack up.")) + " You shot %s with %s." % [_tally(hits), _count(shots, "shot")]
 	if online:
 		text += " %s shot %s with %s. %s" % [Net.friend, _tally(friend_hits), _count(friend_shots, "shot"), _standing()]
-	if not downs.is_empty() or not dying.is_empty():
-		text += " Helpers fetch what you did not tag."
+	if untagged > 0:
+		text += " You did not tag %s, so you get no points for %s." % [_tally(untagged), "it" if untagged == 1 else "them"] if was_online else " Helpers fetch what you did not tag."
 	if biggest[0] > 0:
 		text += " Your heaviest was %s of %d kilos." % [_a(biggest[1]), biggest[0]]
 	if not _wounded.is_empty():
@@ -1871,7 +1907,7 @@ func _end_drive() -> void:
 
 func _finish_day() -> void:
 	phase = "over"
-	day_over.emit(_summary({"mode": "deer", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": _place()["name"], "points": points, "friend_points": friend_points, "top": top, "friend_top": friend_top, "tasks": _task_report()}))
+	day_over.emit(_summary({"mode": "deer", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": _place()["name"], "points": points, "friend_points": friend_points, "top": top, "friend_top": friend_top, "untagged": untagged, "friend_untagged": friend_untagged, "tasks": _task_report()}))
 
 func where_am_i() -> void:
 	var ground: String = {"leaves": "dead leaves", "needles": "pine needles", "heather": "heather", "gravel": "loose stones", "grass": "grass", "water": "wet ground by the water"}[surface_at(pos)]
@@ -1915,7 +1951,7 @@ func call_bird() -> void:
 		Speech.now(_none("in sight."))
 
 func status() -> void:
-	var score := "%s, %s. %s loaded.%s" % [_tally(hits), _count(shots, "shot"), _count(loaded(), "round"), " %s to tag." % _tally(downs.size()) if not downs.is_empty() else ""]
+	var score := "%s, %s. %s loaded.%s" % [_tally(hits), _count(shots, "shot"), _count(loaded(), "round"), " %s to tag." % _tally(_to_tag()) if _to_tag() > 0 else ""]
 	if phase == "drive":
 		score = _clock_text("left") + score
 	if online:

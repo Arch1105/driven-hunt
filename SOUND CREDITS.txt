@@ -225,3 +225,29 @@ Places, from Radio Aporee on archive.org, public domain:
   Tsendze Rustic Campsite,Kruger Park, South Africa - Dawn Chorus - Neville Smithers (aporee_33795_38875)
   Cafe Tissardmine, Tissardmine, Marokko - Desert Wind - andrea (aporee_44293_50371)
 Some animals have no free recording, so they borrow another: giraffe, oryx, hartebeest and waterbuck use a deer snort, impala use a fallow buck, warthogs use pigs, the cheetah and leopard growls are tigers and lions, and eland, kudu and bongo use a bushbuck.
+
+Added to the safari in 1.11.0. Creative Commons Attribution 4.0 unless it says otherwise - iNaturalist, inaturalist.org/sounds:
+  David Thompson - black-backed jackal 814989
+  Matthew Fainman - klipspringer 62702
+  Valentin Moser - ibex whistle 1130820
+  lucky - bobcat 1238364, 1238370
+  Aurelijus Narbutas - lynx 1810241
+  Leon Haag-Fank - wild boar 1726840
+Free of copyright (CC0), from the same place: baboons 657727 by jordaan, wild boar 1718730 by Patrascu Lucian-Marius
+From the Sunset Editorial, Gold Tape and Red sound effects libraries (CC0) - archive.org:
+  ANMLDog_Dog whines; whimpers; snarls (SSE_Library_ANIMALS)
+  ANMLPrim_Group of baboons talking and screaming (SSE_Library_ANIMALS)
+  ANMLFarm_Single goat calling out (SSE_Library_ANIMALS)
+  R01-74-Puppy Barking and Howling (Red_Library_Animals_Dogs)
+  G12-46-Growls and Snarls (GOLD_TAPE_12_Animals)
+  G38-16-Four Horse Snorts (GOLD_TAPE_38_Horses)
+Places, from Radio Aporee on archive.org, public domain unless it says otherwise:
+  Mityana, Uganda - Kamuli swamp stream - Samuel Kudjodzi (aporee_73526_85930)
+  Djoudj national park, Senegal - Pelicans in the day - Eric Desjeux, Creative Commons Attribution 3.0 (aporee_66022_76329)
+  Naromoru, Kenya - forest at night, with a tree hyrax - Michal Dymny (aporee_63611_73221)
+  Maweni Farm, Soni, Tanzania - evening, birds, and inhabited landscape 1 - grant@soundte... (aporee_24479_28408, aporee_24479_28410)
+  Santa Monica Beach, Boa Vista, Cape Verde - matthias.feuersenger (aporee_70825_82576)
+  Mahale national park, Tanzania - ambient birds and waves - jerryous, Creative Commons Attribution-ShareAlike 3.0 (aporee_27035_31164). The file amb_af_miombo stays under that same licence.
+  Nkorho Bush Lodge, Sabi Sand, South Africa - jackals at night - soundz, Creative Commons Attribution-ShareAlike 3.0 (aporee_7692_9440). The files af_jackal_1 to 4 and af_jackal_yap_3 stay under that same licence.
+All of these were cut and filtered.
+More animals that borrow another's voice, because there is no free recording: African wild dogs use pet dogs, caracals use lynx and bobcat, brown hyenas use dog growls, red river hogs use wild boar, Barbary sheep use a goat and an ibex, dik-dik and duiker use a klipspringer and a muntjac, sable, roan and okapi use horse snorts, sitatunga, lesser kudu and mountain nyala use a bushbuck, black wildebeest use the common wildebeest, Thomson's gazelles use a springbok, lechwe use a fallow buck, and addax, gerenuk and topi use a deer snort.

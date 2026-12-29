@@ -1,6 +1,6 @@
 class_name Safari
 extends Deer
-## Big game on one huge African map, four kilometres across, with nine kinds of country on it. Everything from
+## Big game on one huge African map, six kilometres across, with fifteen kinds of country on it. Everything from
 ## deer stalking works here too: tracks, blood, calls, weights and records. The map is always the same, so it can
 ## be learned. Only the animals near a player are awake; the rest wait until somebody comes their way.
 ## Dangerous animals may charge. An ATV from the store makes the distances shorter, and burns petrol.
@@ -8,35 +8,56 @@ extends Deer
 const LANDS := [
 	{"name": "savanna", "about": "Wide golden grass with a few flat topped trees. You can see a very long way.", "ground": "grass", "feet": "soft", "sight": 230.0, "trees": 0.05, "hills": 1.5, "ride": 1.0, "loud": 0.9,
 		"cover": "termite mound", "water": "waterhole", "lapping": true, "waters": 4, "licks": 4, "sound": ["amb_af_savanna"], "life": [["guineafowl", 3], ["ringdove", 4], ["korhaan", 2], ["blacksmith", 3], ["groundhornbill", 2], ["spurfowl", 2]],
-		"herds": {"elephant": 3, "lion": 3, "zebra": 4, "wildebeest": 5, "giraffe": 3, "impala": 3, "buffalo": 3, "cheetah": 2, "hartebeest": 2, "eland": 2, "hyena": 2, "ostrich": 2, "warthog": 2, "rhino": 1}},
+		"crowd": 13.4, "herds": {"elephant": 3, "lion": 3, "zebra": 4, "wildebeest": 5, "giraffe": 3, "impala": 3, "buffalo": 3, "cheetah": 2, "hartebeest": 2, "eland": 2, "hyena": 2, "ostrich": 2, "warthog": 2, "rhino": 1, "jackal": 2}},
 	{"name": "Sahara desert", "about": "High dunes of soft sand and nothing but wind. The dunes hide you, and hide the animals.", "ground": "sand", "feet": "soft", "sight": 250.0, "trees": 0.0, "hills": 8.0, "ride": 0.8, "loud": 0.55,
 		"cover": "dune crest", "water": "desert well", "waters": 1, "licks": 2, "sound": ["amb_af_sahara"], "life": [["camel", 3], ["laughdove", 1], ["korhaan", 1]],
-		"herds": {"oryx": 5, "springbok": 3, "ostrich": 3, "hyena": 2, "lion": 1, "cheetah": 1}},
+		"crowd": 5.4, "herds": {"oryx": 5, "springbok": 3, "ostrich": 3, "hyena": 2, "lion": 1, "cheetah": 1, "addax": 3}},
 	{"name": "oasis", "about": "Palm trees and cool water in the middle of the desert. Everything thirsty comes here.", "ground": "sand", "feet": "soft", "sight": 130.0, "trees": 0.2, "hills": 2.0, "ride": 0.8, "loud": 0.6,
 		"cover": "date palms", "water": "oasis pool", "lapping": true, "waters": 2, "licks": 0, "sound": ["amb_af_oasis"], "life": [["laughdove", 5], ["hoopoe", 4], ["camel", 3], ["egoose", 2]],
-		"herds": {"oryx": 1, "springbok": 1, "leopard": 1, "lion": 1}},
+		"crowd": 33.0, "herds": {"oryx": 1, "springbok": 1, "leopard": 1, "lion": 1}},
 	{"name": "rocky mountains", "about": "Steep loose stones and cliffs. Noisy walking, slow driving, and ridges to hide behind.", "ground": "gravel", "feet": "stone", "sight": 220.0, "trees": 0.03, "hills": 17.0, "ride": 0.5, "loud": 1.35,
-		"cover": "boulders", "water": "mountain spring", "waters": 2, "licks": 2, "sound": ["amb_af_rocks"], "life": [["baboon", 4], ["robinchat", 2], ["ringdove", 2], ["spurfowl", 1]],
-		"herds": {"kudu": 3, "leopard": 3, "eland": 2, "hyena": 1, "buffalo": 1}},
+		"cover": "boulders", "water": "mountain spring", "waters": 2, "licks": 2, "sound": ["amb_af_rocks"], "life": [["ringdove", 3], ["robinchat", 2], ["spurfowl", 2], ["hyrax", 1]],
+		"crowd": 7.5, "herds": {"kudu": 3, "leopard": 3, "eland": 2, "hyena": 1, "buffalo": 1, "aoudad": 3, "klipspringer": 3, "baboon": 2}},
 	{"name": "salt lake", "about": "A shining white lake with thousands of flamingos, and flat open shores with little to hide behind.", "ground": "mud", "feet": "soft", "sight": 250.0, "trees": 0.0, "hills": 0.3, "ride": 0.85, "loud": 0.8,
 		"cover": "salt bushes", "water": "lake shore", "lapping": true, "waters": 4, "licks": 0, "sound": ["amb_af_salt"], "life": [["egoose", 4], ["blacksmith", 4], ["fisheagle", 2]],
-		"herds": {"springbok": 3, "wildebeest": 2, "zebra": 2, "hippo": 2, "oryx": 1}},
+		"crowd": 8.5, "herds": {"springbok": 3, "wildebeest": 2, "zebra": 2, "hippo": 2, "oryx": 1, "jackal": 1}},
 	{"name": "acacia bush", "about": "Thick thorn bushes, where you may meet a rhino at close range.", "ground": "dirt", "feet": "soft", "sight": 115.0, "trees": 0.26, "hills": 3.0, "ride": 0.75, "loud": 0.95,
 		"cover": "thorn bush", "water": "waterhole", "lapping": true, "waters": 3, "licks": 3, "sound": ["amb_af_bush"], "life": [["goaway", 4], ["barbet", 3], ["woodpecker", 1], ["spurfowl", 3], ["cuckoo", 3], ["owlet", 1], ["vervet", 1]],
-		"herds": {"rhino": 4, "elephant": 2, "kudu": 3, "impala": 3, "giraffe": 2, "leopard": 2, "warthog": 2, "lion": 2, "buffalo": 1}},
+		"crowd": 9.8, "herds": {"rhino": 4, "elephant": 2, "kudu": 3, "impala": 3, "giraffe": 2, "leopard": 2, "warthog": 2, "lion": 2, "buffalo": 1}},
 	{"name": "rainforest", "about": "Huge dark trees full of birds and monkeys. You cannot see far, and dead leaves crackle underfoot.", "ground": "leaves", "feet": "wood", "sight": 70.0, "trees": 0.36, "hills": 4.5, "ride": 0.5, "loud": 1.1,
 		"cover": "giant ferns", "water": "forest river", "waters": 4, "licks": 2, "sound": ["amb_af_forest"], "life": [["turaco", 4], ["trumpethornbill", 4], ["vervet", 3], ["coucal", 3], ["barbet", 2], ["robinchat", 2]],
-		"herds": {"elephant": 3, "bongo": 4, "bushbuck": 3, "leopard": 2, "buffalo": 2}},
+		"crowd": 7.9, "herds": {"elephant": 3, "bongo": 4, "bushbuck": 3, "leopard": 2, "buffalo": 2, "okapi": 2, "duiker": 3, "redhog": 3}},
 	{"name": "river delta", "about": "Reeds, mud and slow water, full of hippos and crocodiles. Take care near the edge.", "ground": "mud", "feet": "soft", "sight": 120.0, "trees": 0.14, "hills": 0.5, "ride": 0.6, "loud": 1.0,
 		"cover": "papyrus reeds", "water": "river bank", "waters": 7, "licks": 0, "sound": ["amb_af_delta"], "life": [["fisheagle", 5], ["egoose", 3], ["hadeda", 4], ["blacksmith", 3], ["coucal", 2]],
-		"herds": {"hippo": 5, "crocodile": 5, "buffalo": 2, "waterbuck": 3, "elephant": 2, "lion": 1}},
+		"crowd": 14.2, "herds": {"hippo": 5, "crocodile": 5, "buffalo": 2, "waterbuck": 3, "elephant": 2, "lion": 1, "lechwe": 2}},
 	{"name": "green pastures", "about": "Rolling hills of short green grass, quiet to walk on, with big herds grazing.", "ground": "grass", "feet": "soft", "sight": 200.0, "trees": 0.06, "hills": 6.0, "ride": 1.0, "loud": 0.7,
 		"cover": "tall grass", "water": "stream", "waters": 3, "licks": 3, "sound": ["amb_af_pasture"], "life": [["hadeda", 3], ["ringdove", 3], ["guineafowl", 3], ["cuckoo", 2], ["robinchat", 2]],
-		"herds": {"eland": 3, "buffalo": 3, "hartebeest": 2, "zebra": 2, "waterbuck": 2, "impala": 2, "lion": 1, "rhino": 1, "warthog": 1}},
+		"crowd": 6.1, "herds": {"eland": 3, "buffalo": 3, "hartebeest": 2, "zebra": 2, "waterbuck": 2, "impala": 2, "lion": 1, "rhino": 1, "warthog": 1, "jackal": 1}},
+	{"name": "Ethiopian highlands", "about": "Cold, high moorland of heather and long grass above the cliffs, with mountain nyala. Hyraxes scream from the trees.", "ground": "grass", "feet": "soft", "sight": 170.0, "trees": 0.1, "hills": 13.0, "ride": 0.65, "loud": 0.8,
+		"cover": "giant heather", "water": "mountain stream", "waters": 4, "licks": 3, "sound": ["amb_af_highland"], "life": [["hyrax", 3], ["raven", 3], ["robinchat", 2], ["ringdove", 2], ["turaco", 1]],
+		"crowd": 7.0, "herds": {"mountainnyala": 5, "klipspringer": 3, "baboon": 3, "bushbuck": 2, "leopard": 2, "jackal": 1, "eland": 1, "warthog": 1}},
+	{"name": "dry thornland", "about": "Red earth, grey thorn trees and very little water. Gerenuk stand on their back legs to feed, and tiny dik-dik hide everywhere.", "ground": "dirt", "feet": "soft", "sight": 140.0, "trees": 0.18, "hills": 2.0, "ride": 0.8, "loud": 0.95,
+		"cover": "thorn bush", "water": "muddy waterhole", "lapping": true, "waters": 3, "licks": 3, "sound": ["amb_af_thorn"], "life": [["goaway", 3], ["guineafowl", 3], ["hoopoe", 2], ["laughdove", 2], ["spurfowl", 2], ["woodpecker", 1]],
+		"crowd": 8.5, "herds": {"gerenuk": 4, "lesserkudu": 4, "dikdik": 5, "wilddog": 1, "caracal": 2, "jackal": 2, "giraffe": 1, "elephant": 1, "oryx": 1, "cheetah": 1, "warthog": 1, "leopard": 1}},
+	{"name": "great plains", "about": "Short grass as far as you can see, with gazelles, topi and big herds on the move, and cheetahs and wild dogs behind them.", "ground": "grass", "feet": "soft", "sight": 250.0, "trees": 0.01, "hills": 2.5, "ride": 1.0, "loud": 0.8,
+		"cover": "rocky outcrop", "water": "waterhole", "lapping": true, "waters": 6, "licks": 4, "sound": ["amb_af_plains"], "life": [["blacksmith", 3], ["korhaan", 3], ["guineafowl", 2], ["groundhornbill", 2], ["ringdove", 2]],
+		"crowd": 11.0, "herds": {"gazelle": 6, "topi": 5, "blackwildebeest": 4, "wildebeest": 3, "zebra": 3, "cheetah": 3, "lion": 2, "hyena": 2, "jackal": 2, "ostrich": 2, "wilddog": 1, "giraffe": 1, "eland": 1}},
+	{"name": "miombo woodland", "about": "Open woods with a floor of dry leaves, home of the sable and roan antelope, and packs of wild dogs.", "ground": "leaves", "feet": "wood", "sight": 115.0, "trees": 0.24, "hills": 3.0, "ride": 0.7, "loud": 1.1,
+		"cover": "fallen tree", "water": "forest pool", "lapping": true, "waters": 4, "licks": 3, "sound": ["amb_af_miombo"], "life": [["barbet", 3], ["trumpethornbill", 3], ["cuckoo", 2], ["coucal", 2], ["goaway", 2], ["vervet", 1]],
+		"crowd": 8.0, "herds": {"sable": 5, "roan": 4, "wilddog": 2, "baboon": 2, "kudu": 2, "hartebeest": 2, "elephant": 2, "warthog": 2, "waterbuck": 1, "buffalo": 1, "leopard": 1, "lion": 1}},
+	{"name": "papyrus swamp", "about": "Deep mud, shallow water and tall papyrus. Sitatunga and lechwe live here, and hippos and crocodiles too.", "ground": "mud", "feet": "soft", "sight": 95.0, "trees": 0.2, "hills": 0.3, "ride": 0.5, "loud": 1.1,
+		"cover": "papyrus reeds", "water": "swamp channel", "waters": 7, "licks": 0, "sound": ["amb_af_swamp"], "life": [["fisheagle", 4], ["egoose", 3], ["hadeda", 3], ["coucal", 3], ["blacksmith", 2]],
+		"crowd": 11.0, "herds": {"sitatunga": 5, "lechwe": 6, "hippo": 3, "crocodile": 3, "buffalo": 2, "waterbuck": 2, "elephant": 1}},
+	{"name": "Kalahari", "about": "Long red sand ridges with thin yellow grass between them. Brown hyenas, caracals and jackals hunt here.", "ground": "sand", "feet": "soft", "sight": 220.0, "trees": 0.03, "hills": 4.5, "ride": 0.8, "loud": 0.6,
+		"cover": "camel thorn bush", "water": "salt pan pool", "waters": 3, "licks": 4, "sound": ["amb_af_kalahari"], "life": [["korhaan", 4], ["laughdove", 2], ["ringdove", 2], ["owlet", 1]],
+		"crowd": 5.5, "herds": {"brownhyena": 4, "springbok": 4, "oryx": 3, "jackal": 3, "caracal": 3, "ostrich": 2, "hartebeest": 2, "lion": 1, "cheetah": 1, "eland": 1}},
 ]
 ## Which country is where: [land, east, south, size]. North is minus Z.
 const SPOTS := [[0, 0, 100, 1.25], [0, 350, -450, 1.0], [0, -350, -350, 0.9], [1, -100, -1700, 1.3], [1, -1250, -1650, 1.1], [1, 700, -1350, 0.7], [2, -450, -1250, 0.42], [3, 1500, -1350, 1.15],
 	[4, -1500, -700, 1.0], [5, 1450, -250, 1.1], [5, 1250, 500, 1.0], [6, -1400, 1500, 1.2], [6, -900, 1250, 0.8], [7, -1550, 450, 0.95], [7, -1050, 350, 0.7], [8, 200, 1450, 1.15], [8, 1200, 1500, 1.1]]
+## The country round the outside, which came later. Nothing inside the first four kilometres was moved to make room.
+const FAR_SPOTS := [[1, -300, -2650, 1.2], [1, 950, -2550, 0.9], [3, 2550, -1150, 0.7], [5, 2350, 450, 0.45], [6, -2450, 2450, 1.1], [6, -1200, 2650, 0.9], [8, 400, 2150, 0.4],
+	[9, 2350, -2350, 1.2], [10, 2600, -150, 1.4], [11, 2450, 2300, 1.3], [11, 2600, 1250, 0.8], [12, 250, 2650, 1.1], [12, 1100, 2700, 0.8], [13, -2550, 450, 1.1], [13, -2500, 1300, 0.8], [14, -2400, -2300, 1.2], [14, -2550, -1000, 1.0]]
 const PLACE := {"name": "African safari", "about": "", "seat": "lookout", "hills": 5.0}
 
 ## points here are centimetres of horn or tusk. thick: how much it needs a solid bullet. temper: how likely it is
@@ -88,31 +109,60 @@ const GAME := {
 		"voice": "af_warthog", "alarm": "af_warthog_squeal", "speaks": 0.6, "carry": 22.0, "fast": 1.1},
 	"ostrich": {"name": "ostrich", "many": "ostriches", "male": "male ostrich", "female": "female ostrich", "group": [2, 5], "kg": [100, 150], "her_kg": [85, 118], "points": [0, 0], "tough": 0.9, "chest": 1.3, "keen": 1.25,
 		"voice": "af_ostrich", "alarm": "af_ostrich", "speaks": 0.5, "carry": 40.0, "fast": 1.6},
+	"addax": {"name": "addax", "male": "addax bull", "female": "addax cow", "group": [2, 5], "kg": [100, 130], "her_kg": [60, 92], "points": [70, 92], "her_points": [58, 80], "rack": "horns", "tough": 1.1, "chest": 0.85, "keen": 1.25, "voice": "deer_snort", "alarm": "deer_snort", "pitch": 0.79, "speaks": 0.25, "carry": 24.0},
+	"aoudad": {"name": "Barbary sheep", "male": "Barbary ram", "female": "Barbary ewe", "group": [2, 6], "kg": [95, 145], "her_kg": [40, 64], "points": [45, 86], "her_points": [25, 42], "rack": "horns", "tough": 1.15, "chest": 0.8, "keen": 1.3, "voice": "af_aoudad", "alarm": "af_aoudad_whistle", "speaks": 0.5, "carry": 28.0, "fast": 1.1},
+	"klipspringer": {"name": "klipspringer", "male": "klipspringer ram", "female": "klipspringer ewe", "group": [1, 3], "kg": [9, 13], "her_kg": [10, 15], "points": [7, 15], "rack": "horns", "tough": 0.42, "chest": 0.42, "keen": 1.3, "voice": "af_klip", "alarm": "af_klip", "speaks": 0.45, "carry": 32.0, "fast": 1.15},
+	"baboon": {"name": "baboon", "many": "baboons", "male": "male baboon", "female": "female baboon", "group": [5, 9], "kg": [22, 42], "her_kg": [12, 21], "points": [0, 0], "tough": 0.65, "chest": 0.45, "keen": 1.15, "soft": true, "voice": "af_baboon", "alarm": ["af_baboon", "af_baboon_scream"], "speaks": 0.85, "carry": 45.0, "fast": 1.0},
+	"okapi": {"name": "okapi", "male": "okapi bull", "female": "okapi cow", "group": [1, 2], "kg": [200, 300], "her_kg": [225, 355], "points": [8, 16], "rack": "horns", "tough": 1.5, "chest": 1.15, "keen": 1.4, "voice": "af_big_snort", "alarm": "af_big_snort", "pitch": 0.85, "speaks": 0.15, "carry": 18.0},
+	"duiker": {"name": "yellow-backed duiker", "male": "duiker ram", "female": "duiker ewe", "group": [1, 2], "kg": [45, 75], "her_kg": [50, 80], "points": [9, 21], "her_points": [7, 17], "rack": "horns", "tough": 0.65, "chest": 0.55, "keen": 1.3, "voice": "deer_muntjac", "alarm": "af_klip", "pitch": 0.8, "speaks": 0.3, "carry": 26.0},
+	"redhog": {"name": "red river hog", "many": "red river hogs", "male": "red river boar", "female": "red river sow", "group": [3, 7], "kg": [55, 120], "her_kg": [45, 85], "points": [7, 17], "her_points": [4, 10], "rack": "tusks", "tough": 0.85, "chest": 0.45, "keen": 1.0, "voice": "af_rrhog", "alarm": "af_rrhog_squeal", "speaks": 0.7, "carry": 24.0, "fast": 1.05},
+	"gerenuk": {"name": "gerenuk", "male": "gerenuk ram", "female": "gerenuk ewe", "group": [1, 4], "kg": [31, 52], "her_kg": [28, 45], "points": [25, 45], "rack": "horns", "tough": 0.65, "chest": 0.85, "keen": 1.35, "voice": "deer_snort", "alarm": "deer_snort", "pitch": 1.12, "speaks": 0.25, "carry": 22.0, "fast": 1.25},
+	"lesserkudu": {"name": "lesser kudu", "male": "lesser kudu bull", "female": "lesser kudu cow", "group": [1, 4], "kg": [92, 108], "her_kg": [56, 70], "points": [60, 92], "rack": "horns", "tough": 0.95, "chest": 0.85, "keen": 1.35, "voice": "af_kudu_bark", "alarm": "af_kudu_bark", "pitch": 1.06, "speaks": 0.3, "carry": 28.0, "fast": 1.15},
+	"dikdik": {"name": "dik-dik", "male": "dik-dik ram", "female": "dik-dik ewe", "group": [1, 2], "kg": [4, 6], "her_kg": [4, 7], "points": [4, 10], "rack": "horns", "tough": 0.3, "chest": 0.3, "keen": 1.25, "voice": "af_klip", "alarm": "af_klip", "pitch": 1.2, "speaks": 0.5, "carry": 24.0, "fast": 1.05},
+	"wilddog": {"name": "African wild dog", "many": "wild dogs", "male": "male wild dog", "female": "female wild dog", "group": [4, 8], "kg": [21, 34], "her_kg": [18, 28], "points": [0, 0], "tough": 0.6, "chest": 0.55, "keen": 1.15, "meat": true, "soft": true, "voice": "af_wilddog", "alarm": "af_wilddog_bark", "speaks": 0.75, "carry": 38.0, "fast": 1.45},
+	"caracal": {"name": "caracal", "many": "caracals", "male": "male caracal", "female": "female caracal", "group": [1, 1], "kg": [12, 20], "her_kg": [8, 15], "points": [0, 0], "tough": 0.5, "chest": 0.4, "keen": 1.4, "meat": true, "small": true, "soft": true, "voice": "af_caracal", "alarm": "af_caracal_growl", "speaks": 0.4, "carry": 26.0, "fast": 1.3},
+	"gazelle": {"name": "Thomson's gazelle", "many": "Thomson's gazelles", "male": "gazelle ram", "female": "gazelle ewe", "group": [5, 9], "kg": [20, 35], "her_kg": [15, 26], "points": [25, 43], "her_points": [7, 15], "rack": "horns", "tough": 0.5, "chest": 0.5, "keen": 1.2, "voice": "af_springbok", "alarm": "deer_snort", "pitch": 1.2, "speaks": 0.5, "carry": 22.0, "fast": 1.55},
+	"topi": {"name": "topi", "male": "topi bull", "female": "topi cow", "group": [4, 8], "kg": [110, 160], "her_kg": [90, 130], "points": [37, 62], "her_points": [30, 50], "rack": "horns", "tough": 1.15, "chest": 0.95, "keen": 1.15, "voice": "deer_snort", "alarm": "deer_snort", "pitch": 0.9, "speaks": 0.35, "carry": 24.0, "fast": 1.4},
+	"blackwildebeest": {"name": "black wildebeest", "male": "black wildebeest bull", "female": "black wildebeest cow", "group": [4, 8], "kg": [120, 185], "her_kg": [95, 150], "points": [45, 78], "her_points": [33, 56], "rack": "horns", "tough": 1.25, "chest": 0.9, "keen": 1.05, "voice": "af_wildebeest", "alarm": "af_big_snort", "pitch": 1.18, "speaks": 0.8, "carry": 34.0, "fast": 1.3},
+	"sable": {"name": "sable antelope", "male": "sable bull", "female": "sable cow", "group": [3, 7], "kg": [200, 270], "her_kg": [160, 232], "points": [80, 164], "her_points": [50, 102], "rack": "horns", "tough": 1.4, "chest": 1.05, "keen": 1.2, "voice": "af_big_snort", "alarm": "af_big_snort", "speaks": 0.35, "carry": 28.0, "fast": 1.1},
+	"roan": {"name": "roan antelope", "male": "roan bull", "female": "roan cow", "group": [3, 6], "kg": [240, 300], "her_kg": [220, 280], "points": [55, 99], "her_points": [45, 80], "rack": "horns", "tough": 1.45, "chest": 1.1, "keen": 1.2, "voice": "af_big_snort", "alarm": "af_big_snort", "pitch": 0.93, "speaks": 0.35, "carry": 28.0, "fast": 1.1},
+	"sitatunga": {"name": "sitatunga", "male": "sitatunga bull", "female": "sitatunga cow", "group": [1, 3], "kg": [72, 125], "her_kg": [40, 58], "points": [45, 92], "rack": "horns", "tough": 0.85, "chest": 0.75, "keen": 1.35, "wet": true, "voice": "af_kudu_bark", "alarm": "af_kudu_bark", "pitch": 0.95, "speaks": 0.4, "carry": 28.0, "fast": 0.85},
+	"lechwe": {"name": "red lechwe", "male": "lechwe ram", "female": "lechwe ewe", "group": [4, 9], "kg": [95, 130], "her_kg": [60, 96], "points": [50, 92], "rack": "horns", "tough": 1.0, "chest": 0.8, "keen": 1.1, "wet": true, "voice": "deer_fallow", "alarm": "deer_snort", "pitch": 0.94, "speaks": 0.5, "carry": 26.0},
+	"brownhyena": {"name": "brown hyena", "many": "brown hyenas", "male": "male brown hyena", "female": "female brown hyena", "group": [1, 2], "kg": [35, 50], "her_kg": [33, 46], "points": [0, 0], "tough": 0.8, "chest": 0.6, "keen": 1.25, "meat": true, "soft": true, "voice": "af_brownhyena", "alarm": "af_brownhyena_snarl", "speaks": 0.35, "carry": 22.0, "fast": 1.1},
+	"jackal": {"name": "black-backed jackal", "many": "jackals", "male": "male jackal", "female": "female jackal", "group": [1, 2], "kg": [8, 14], "her_kg": [6, 11], "points": [0, 0], "tough": 0.42, "chest": 0.38, "keen": 1.3, "meat": true, "small": true, "soft": true, "voice": "af_jackal", "alarm": "af_jackal_yap", "speaks": 0.85, "carry": 60.0, "fast": 1.25},
+	"mountainnyala": {"name": "mountain nyala", "male": "mountain nyala bull", "female": "mountain nyala cow", "group": [1, 4], "kg": [180, 300], "her_kg": [150, 205], "points": [70, 119], "rack": "horns", "tough": 1.4, "chest": 1.1, "keen": 1.4, "voice": "af_kudu_bark", "alarm": "af_kudu_bark", "pitch": 0.82, "speaks": 0.3, "carry": 30.0},
 }
 ## Points in the online safari, before size and shot: the rarer and harder it is, the more it is worth.
 const WORTH := {"leopard": 500, "rhino": 450, "elephant": 400, "cheetah": 400, "bongo": 380, "lion": 350, "crocodile": 300, "hippo": 260, "giraffe": 220, "buffalo": 220, "kudu": 220, "hyena": 180, "eland": 180,
-	"oryx": 160, "bushbuck": 160, "waterbuck": 130, "hartebeest": 110, "ostrich": 100, "zebra": 100, "warthog": 90, "wildebeest": 80, "springbok": 80, "impala": 70}
+	"oryx": 160, "bushbuck": 160, "waterbuck": 130, "hartebeest": 110, "ostrich": 100, "zebra": 100, "warthog": 90, "wildebeest": 80, "springbok": 80, "impala": 70,
+	"okapi": 450, "mountainnyala": 400, "wilddog": 340, "caracal": 330, "addax": 320, "sable": 320, "sitatunga": 320, "brownhyena": 300, "roan": 260, "aoudad": 230, "lesserkudu": 230, "duiker": 210, "klipspringer": 200, "gerenuk": 180,
+	"blackwildebeest": 170, "jackal": 130, "lechwe": 130, "redhog": 130, "topi": 110, "dikdik": 110, "gazelle": 75, "baboon": 70}
 const LURES := [
-	{"kind": "hurt", "name": "Hurt antelope, for lions, leopards, cheetahs and hyenas", "sound": "call_hurt", "carry": 34.0, "for": ["lion", "leopard", "cheetah", "hyena", "crocodile"]},
+	{"kind": "hurt", "name": "Hurt antelope, for all the hunters", "sound": "call_hurt", "carry": 34.0, "for": ["lion", "leopard", "cheetah", "hyena", "crocodile", "wilddog", "caracal", "brownhyena", "jackal"]},
 	{"kind": "lion", "name": "Lion roar, for lions", "sound": "af_lion", "for": ["lion"]},
+	{"kind": "jackal", "name": "Jackal howl, for jackals", "sound": "af_jackal", "for": ["jackal"]},
 	{"kind": "elephant", "name": "Elephant rumble", "sound": "af_elephant_rumble", "for": ["elephant"]},
 	{"kind": "buffalo", "name": "Buffalo bellow", "sound": "af_buffalo", "for": ["buffalo"]},
 	{"kind": "rhino", "name": "Rhino puffing", "sound": "af_rhino", "for": ["rhino"]},
 	{"kind": "hippo", "name": "Hippo grunt", "sound": "af_hippo", "for": ["hippo"]},
-	{"kind": "kudu", "name": "Antelope bark, for kudu, eland, bongo and bushbuck", "sound": "af_kudu_bark", "for": ["kudu", "eland", "bongo", "bushbuck"]},
-	{"kind": "impala", "name": "Ram grunt, for impala, springbok, hartebeest, waterbuck and oryx", "sound": "deer_fallow", "for": ["impala", "springbok", "hartebeest", "waterbuck", "oryx"]},
-	{"kind": "wildebeest", "name": "Wildebeest grunt, for wildebeest and zebra", "sound": "af_wildebeest", "for": ["wildebeest", "zebra"]},
-	{"kind": "warthog", "name": "Warthog grunt", "sound": "af_warthog", "for": ["warthog"]},
+	{"kind": "kudu", "name": "Antelope bark, for kudu, eland, bongo, bushbuck, sitatunga, mountain nyala and okapi", "sound": "af_kudu_bark", "for": ["kudu", "eland", "bongo", "bushbuck", "lesserkudu", "sitatunga", "mountainnyala", "okapi"]},
+	{"kind": "impala", "name": "Ram grunt, for impala, gazelles, lechwe, oryx, sable and most other antelope", "sound": "deer_fallow", "for": ["impala", "springbok", "hartebeest", "waterbuck", "oryx", "gazelle", "topi", "lechwe", "gerenuk", "addax", "sable", "roan"]},
+	{"kind": "klipspringer", "name": "Small antelope whistle, for klipspringer, dik-dik and duiker", "sound": "af_klip", "for": ["klipspringer", "dikdik", "duiker"]},
+	{"kind": "wildebeest", "name": "Wildebeest grunt, for wildebeest and zebra", "sound": "af_wildebeest", "for": ["wildebeest", "zebra", "blackwildebeest"]},
+	{"kind": "aoudad", "name": "Sheep call, for Barbary sheep", "sound": "af_aoudad", "for": ["aoudad"]},
+	{"kind": "warthog", "name": "Pig grunt, for warthogs and red river hogs", "sound": "af_warthog", "for": ["warthog", "redhog"]},
+	{"kind": "baboon", "name": "Baboon bark", "sound": "af_baboon", "for": ["baboon"]},
 	{"kind": "ostrich", "name": "Ostrich boom", "sound": "af_ostrich", "for": ["ostrich"]},
 ]
 const TRIPS := [["5 minutes", 5], ["10 minutes", 10], ["20 minutes", 20], ["30 minutes", 30], ["No time limit. Stay as long as you like", 0]]
 const ONLINE_TRIPS := [["5 minutes", 5], ["10 minutes", 10], ["20 minutes", 20], ["30 minutes", 30], ["60 minutes", 60]]
 
-const HALF := 2000.0
+const HALF := 3000.0
+const CORE := 1920.0            # inside this is the map as it first was, and it must stay so
 const CELL := 20.0
-const SIDE := 201
+const SIDE := 301
 const HIDE := 118.0            # one place to hide in every square this big
-const HIDES := 34
+const HIDES := 51
 const WAKE := 680.0            # animals nearer than this are awake
 const SLEEP := 950.0
 const TANK := 20.0             # litres
@@ -198,32 +248,49 @@ static func _land_at(p: Vector3) -> int:
 static func _map() -> void:
 	if not _where.is_empty():
 		return
-	var r := RandomNumberGenerator.new()
-	r.seed = 20261
 	_where.resize(SIDE * SIDE)
 	var lift := PackedFloat32Array()
 	lift.resize(SIDE * SIDE)
-	var cells := []
+	var core := []             # the squares of each country inside the first map, and those outside it
+	var far := []
 	for i in LANDS.size():
-		cells.append(PackedInt32Array())
+		core.append(PackedInt32Array())
+		far.append(PackedInt32Array())
+	var outer := SPOTS + FAR_SPOTS
+	var east := PackedFloat32Array()
+	var south := PackedFloat32Array()
+	var pull := PackedFloat32Array()
+	for s in outer:
+		east.append(s[1])
+		south.append(s[2])
+		pull.append(1.0 / (s[3] * s[3]))
+	var first := SPOTS.size()
+	var every := outer.size()
 	for j in SIDE:
 		for i in SIDE:
 			# Borders wander about instead of running straight.
 			var x := i * CELL - HALF
 			var z := j * CELL - HALF
+			var inside := absf(x) < CORE and absf(z) < CORE
 			var bx := x + 90.0 * sin(z * 0.006 + 1.0) + 35.0 * sin(z * 0.021)
 			var bz := z + 90.0 * sin(x * 0.005) + 35.0 * sin(x * 0.019 + 2.0)
 			var best := 0
 			var score := INF
-			for s in SPOTS:
-				var d: float = Vector2(bx - s[1], bz - s[2]).length() / s[3]
+			for s in first if inside else every:
+				var dx := bx - east[s]
+				var dz := bz - south[s]
+				var d := (dx * dx + dz * dz) * pull[s]
 				if d < score:
 					score = d
-					best = s[0]
-			_where[i + j * SIDE] = best
-			lift[i + j * SIDE] = LANDS[best]["hills"]
-			if absf(x) < HALF - 80 and absf(z) < HALF - 80:
-				cells[best].append(i + j * SIDE)
+					best = s
+			best = outer[best][0]
+			var at := i + j * SIDE
+			_where[at] = best
+			lift[at] = LANDS[best]["hills"]
+			if inside:
+				core[best].append(at)
+			elif absf(x) < HALF - 80 and absf(z) < HALF - 80:
+				far[best].append(at)
 	# Hills fade into the next country instead of starting like a wall.
 	for turn in 2:
 		for step in [1, SIDE]:
@@ -235,19 +302,34 @@ static func _map() -> void:
 			lift = soft
 	_rise = lift
 	for i in LANDS.size():
-		var middle: Array = SPOTS.filter(func(s): return s[0] == i)[0]
+		var middle: Array = outer.filter(func(s): return s[0] == i)[0]
 		_map_camps.append(Vector3(middle[1], 0, middle[2]))
-	for i in LANDS.size():
-		for n in LANDS[i]["waters"]:
-			_map_waters.append(_pick_spot(r, cells[i], [_map_waters], 260.0 if i != 2 else 120.0, 130.0))
-	for i in LANDS.size():
-		for n in LANDS[i]["licks"]:
-			_map_licks.append(_pick_spot(r, cells[i], [_map_licks, _map_waters], 230.0, 150.0))
-	for p in _map_waters + _map_licks:
-		_map_seats.append(_beside(r, p, 45.0, 75.0))
+	var r := RandomNumberGenerator.new()
+	r.seed = 20261
+	_place_things(r, core, func(i, what): return LANDS[i][what] if not core[i].is_empty() else 0)
+	# As much water and salt for its size out there as there is in the middle.
+	r.seed = 61120
+	_place_things(r, far, func(i, what): return LANDS[i][what] if core[i].is_empty() else roundi(LANDS[i][what] * far[i].size() / float(core[i].size())))
 	for j in HIDES:
 		for i in HIDES:
 			_map_covers.append(Vector3((i + r.randf_range(0.1, 0.9)) * HIDE - HALF, 0, (j + r.randf_range(0.1, 0.9)) * HIDE - HALF))
+
+## Waters, salt licks, and a lookout beside each of them.
+static func _place_things(r: RandomNumberGenerator, cells: Array, many: Callable) -> void:
+	var wet: Array[Vector3] = []
+	var salt: Array[Vector3] = []
+	for i in LANDS.size():
+		for n in many.call(i, "waters"):
+			var p := _pick_spot(r, cells[i], [_map_waters], 260.0 if i != 2 else 120.0, 130.0)
+			_map_waters.append(p)
+			wet.append(p)
+	for i in LANDS.size():
+		for n in many.call(i, "licks"):
+			var p := _pick_spot(r, cells[i], [_map_licks, _map_waters], 230.0, 150.0)
+			_map_licks.append(p)
+			salt.append(p)
+	for p in wet + salt:
+		_map_seats.append(_beside(r, p, 45.0, 75.0))
 
 static func _beside(r: RandomNumberGenerator, p: Vector3, from: float, to: float) -> Vector3:
 	var a := r.randf() * TAU
@@ -278,7 +360,7 @@ func _ground_y(p: Vector3) -> float:
 func _safe_top() -> float:
 	return 8.0 + _zone(pos)["hills"] * 1.3
 
-## There are more than a thousand places to hide, so only the squares around you are looked at.
+## There are more than two thousand places to hide, so only the squares around you are looked at.
 func hidden(p: Vector3, low: int) -> bool:
 	if low == SIT:
 		return true
@@ -311,7 +393,8 @@ func _lay_out() -> void:
 	asleep.append({"kind": ["impala", "zebra", "wildebeest", "hartebeest"].pick_random(), "at": _around(pos, 250.0, 310.0)})
 	_wake_near(99)
 
-## Puts every herd somewhere in the country it belongs to.
+## Puts every herd somewhere in the country it belongs to. How many there are goes by how big the country is, so more
+## kinds of animal does not mean more animals to the kilometre.
 func _stock() -> void:
 	var rooms := []
 	for i in LANDS.size():
@@ -319,9 +402,23 @@ func _stock() -> void:
 	for c in _where.size():
 		rooms[_where[c]].append(c)
 	for i in LANDS.size():
-		for kind in LANDS[i]["herds"]:
-			for n in LANDS[i]["herds"][kind]:
+		var herds_here: Dictionary = LANDS[i]["herds"]
+		var shares := 0.0
+		for kind in herds_here:
+			shares += herds_here[kind]
+		var all: float = LANDS[i]["crowd"] * rooms[i].size() * CELL * CELL / 1000000.0
+		for kind in herds_here:
+			var n: float = all * herds_here[kind] / shares
+			for one in maxi(1, int(n) + int(randf() < n - int(n))):
 				asleep.append({"kind": kind, "at": _home_for(kind, rooms[i], i)})
+
+## One of the animals of this country, the common ones most often.
+static func _a_local(herds_here: Dictionary) -> String:
+	var bag := []
+	for kind in herds_here:
+		for i in herds_here[kind]:
+			bag.append(kind)
+	return bag.pick_random()
 
 func _home_for(kind: String, room: PackedInt32Array, land: int) -> Vector3:
 	var p := Vector3.ZERO
@@ -364,8 +461,8 @@ func _send_tracks(from: int) -> void:
 
 func _welcome(_hello: String, left: String) -> String:
 	var ride := "Your ATV is behind you. M gets on and off it, and P pours in a petrol can." if Config.atv else "You have no ATV, so you will be walking. You can get one free in the store in the main menu."
-	return "%sAfrican safari. You are at the savanna camp, in the middle of a huge map. North is the Sahara desert, east is acacia bush, south is green pasture, south west is rainforest, west is the river delta. %s You have the %s, with %s, loaded. The wind is blowing %s. %s Y goes through the camps, nearest first, and N takes you to whatever you last asked about. G scans for footprints and blood, U is water, O is a salt lick, H is a lookout, K uses your call. Careful: some animals charge." % [
-		"You and %s start from the same camp. Most points wins. " % Net.friend if online else "", left, gun["name"], shell["name"], _wind_side(), ride]
+	return "%sAfrican safari. You are at the savanna camp, in the middle of a huge map. North is the Sahara desert, east is acacia bush, south is green pasture, south west is rainforest, west is the river delta, and more country lies beyond those. %s You have the %s, with %s, loaded. The wind is blowing %s. %s Y goes through the camps, nearest first, and N takes you to whatever you last asked about. G scans for footprints and blood, U is water, O is a salt lick, H is a lookout, K uses your call. Careful: some animals charge." % [
+		"You and %s start from the same camp. Most points wins, and you only get the points once you tag what you shoot. " % Net.friend if online else "", left, gun["name"], shell["name"], _wind_side(), ride]
 
 func _may_go(to: Vector3) -> bool:
 	if absf(to.x) > half or absf(to.z) > half:
@@ -776,11 +873,10 @@ func _walk_in() -> void:
 	for i in 40:
 		var p := _somewhere(80.0)
 		if _nearest_player(p) > WAKE + 60.0:
-			var kinds: Dictionary = _zone(p)["herds"]
-			var kind: String = kinds.keys().pick_random()
+			var kind := _a_local(_zone(p)["herds"])
 			if GAME[kind].has("wet"):
 				p = _nearest_to(waters, p)
-				if _nearest_player(p) < WAKE + 60.0:
+				if _nearest_player(p) < WAKE + 60.0 or not _zone(p)["herds"].has(kind):
 					continue
 			asleep.append({"kind": kind, "at": _inside(p)})
 			return
@@ -802,7 +898,7 @@ func _countryside(dt: float) -> void:
 ## Lions and the rest make the grazing herds run when they come too close.
 func _hunters() -> void:
 	for h in herds.values():
-		if not GAME[h["kind"]].has("meat") or GAME[h["kind"]].has("wet") or h["plan"] in ["flee", "charge", "hurt"]:
+		if not GAME[h["kind"]].has("meat") or GAME[h["kind"]].has("small") or GAME[h["kind"]].has("wet") or h["plan"] in ["flee", "charge", "hurt"]:
 			continue
 		for o in herds.values():
 			if GAME[o["kind"]].has("meat") or GAME[o["kind"]].has("temper") or o["plan"] in ["flee", "hurt"]:
@@ -835,6 +931,20 @@ func _set_off(h: Dictionary) -> void:
 			_head_for(h, prey["at"], "browse")
 			return
 	super(h)
+
+## They keep to their own country. One that was chased out of it makes its way back.
+func _head_for(h: Dictionary, p: Vector3, then: String) -> void:
+	if _zone(p)["herds"].has(h["kind"]):
+		super(h, p, then)
+		return
+	var best := Vector3.INF
+	for i in 40:
+		var q := _around(h["at"], 30.0, 160.0 if i < 20 else 700.0)
+		if _zone(q)["herds"].has(h["kind"]) and (best == Vector3.INF or _flat(q, h["at"]) < _flat(best, h["at"])):
+			best = q
+		if i >= 6 and best != Vector3.INF:
+			break
+	super(h, p if best == Vector3.INF else best, "browse")
 
 func _flee(h: Dictionary, from: Vector3) -> void:
 	if h["plan"] == "charge" or (not h.has("hurt") and h["plan"] != "flee" and _may_charge(h, 1.0)):
@@ -1150,7 +1260,7 @@ func _end_drive() -> void:
 
 func _finish_day() -> void:
 	phase = "over"
-	day_over.emit(_summary({"mode": "safari", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": PLACE["name"], "knocks": knocks, "driven": driven, "points": points, "friend_points": friend_points, "top": top, "friend_top": friend_top, "tasks": _task_report()}))
+	day_over.emit(_summary({"mode": "safari", "kinds": by_kind, "seen": seen, "furthest": furthest, "moving": hopping, "came": came, "lost": _wounded.size(), "biggest": biggest, "friend_biggest": friend_biggest, "site": PLACE["name"], "knocks": knocks, "driven": driven, "points": points, "friend_points": friend_points, "top": top, "friend_top": friend_top, "untagged": untagged, "friend_untagged": friend_untagged, "tasks": _task_report()}))
 
 func _exit_tree() -> void:
 	Config.save()            # what is left in the tank
@@ -1186,7 +1296,7 @@ func call_bird() -> void:
 	super()
 
 func status() -> void:
-	var score := "%s, %s. %s loaded.%s" % [_tally(hits), _count(shots, "shot"), _count(loaded(), "round"), " %s to tag." % _tally(downs.size()) if not downs.is_empty() else ""]
+	var score := "%s, %s. %s loaded.%s" % [_tally(hits), _count(shots, "shot"), _count(loaded(), "round"), " %s to tag." % _tally(_to_tag()) if _to_tag() > 0 else ""]
 	if phase == "drive":
 		score = _clock_text("left") + score
 	if Config.atv:

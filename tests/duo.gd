@@ -126,6 +126,11 @@ var extra2 := ""
 ## Follow tracks towards deer, and blow the call now and then.
 func _stalk(g: Deer) -> void:
 	if g is Safari and _drive_about(g): return
+	# Tags most of what it shoots, but leaves whatever falls near the end.
+	var mine: Array = g.downs.filter(func(d): return d["mine"])
+	if not mine.is_empty() and g.time_left > 12.0 and randf() < 0.05:
+		if g.stance == Rabbits.SIT: g.pick_up(); return
+		var was: Vector3 = g.pos; g.pos = g._down(mine[0]["pos"]); g.pick_up(); g.pos = was
 	marks = "blood %d, wounded by me %d, trails ended %s, my biggest %s, friend's %s" % [g.blood.size(), g._wounded.size(), g.ended.values(), g.biggest, g.friend_biggest]
 	if g.best_target():
 		if g.stance == Rabbits.STAND: g.kneel()

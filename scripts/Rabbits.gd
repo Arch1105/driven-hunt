@@ -683,16 +683,22 @@ func _reload(dt: float) -> void:
 
 # ---------------------------------------------------------------- the rabbits
 
+## Something to add when time is running out.
+func _time_note() -> String:
+	return ""
+
 func _run_drive(dt: float) -> void:
 	run_time += dt
 	_creep_wait -= dt
 	_notice_cover()
 	if not endless():
 		time_left -= dt
-		for mark in [[60.0, "One minute of light left."], [300.0, "Five minutes of light left."]]:
+		var note := _time_note()
+		for mark in [[60.0, "One minute of light left."], [120.0, "Two minutes of light left."], [300.0, "Five minutes of light left."]]:
 			if time_left < mark[0] and drive_seconds > mark[0] and not _said.has(mark[1]):
 				_said[mark[1]] = _clock
-				Speech.queue(mark[1])
+				if mark[0] != 120.0 or note != "":
+					Speech.queue(mark[1] + note)
 		if time_left <= 0.0 and in_charge():
 			_end_drive()
 			return

@@ -18,10 +18,10 @@ const FAR := {"deer": [[[3, 80]], [[3, 120], [2, 140]], [[4, 150], [3, 170]]], "
 const PARTS := [[["lungs", 3], ["heart", 2]], [["heart", 4], ["lungs", 6], ["head", 3], ["neck", 3]], [["heart", 8], ["head", 6], ["head", 8]]]
 const MOVING := [2, 4, 7]
 const SINGLE := [4, 8, 14]
-const EACH := {"deer": [3, 6, 10], "safari": [5, 10, 18]}
+const EACH := {"deer": [3, 6, 10], "safari": [5, 11, 22]}
 const TRIP := {"deer": [2, 3], "safari": [3, 5, 8]}
 const WITHIN := {"deer": [10, 2, 3, 4], "safari": [15, 3, 5, 7]}      # minutes, then how many
-const SETS := {"deer": [], "safari": [[], [["The big cats", ["lion", "leopard", "cheetah"]], ["The giants", ["elephant", "rhino", "hippo", "giraffe"]]], [["The big five", ["elephant", "rhino", "buffalo", "lion", "leopard"]]]]}
+const SETS := {"deer": [], "safari": [[], [["The big cats", ["lion", "leopard", "cheetah"]], ["The giants", ["elephant", "rhino", "hippo", "giraffe"]], ["The small antelopes", ["dikdik", "klipspringer", "duiker"]], ["The night hunters", ["hyena", "brownhyena", "jackal"]]], [["The big five", ["elephant", "rhino", "buffalo", "lion", "leopard"]], ["The twisted horns", ["kudu", "lesserkudu", "mountainnyala", "sitatunga", "bongo"]], ["The six corners", ["mountainnyala", "gerenuk", "topi", "sable", "sitatunga", "brownhyena"]]]]}
 const TYPES := ["count", "count", "count", "kilos", "kilos", "kilos", "rack", "rack", "rack", "any_rack", "any_kilos", "part", "far", "moving", "single", "each", "trip", "set", "within"]
 
 static func kinds_of(mode: String) -> Dictionary:
