@@ -75,6 +75,7 @@ var shell: Dictionary
 var phase := "walk"              # walk, drive, final
 var drive := 0
 var peg := 1
+var line := PEGS                   # how many guns stand in the line
 var pos := Vector3.ZERO
 var yaw := 0.0
 var pitch := 30.0
@@ -231,8 +232,11 @@ func _scene() -> void:
 		if v and here.has("stream"):
 			v.gain = here["stream"]
 
+func _drive_at(n: int) -> Dictionary:
+	return DRIVE_INFO[n]
+
 func _place() -> Dictionary:
-	return DRIVE_INFO[drive]
+	return _drive_at(drive)
 
 ## What it is like just there. Only the safari map has more than one kind of country.
 func _zone(_p: Vector3) -> Dictionary:
@@ -275,13 +279,13 @@ func begin(start_peg: int) -> void:
 	dog_pos = peg_pos(peg)
 	var hello := "You and %s share a peg and the same birds. Most birds wins. " % Net.friend if online else ""
 	Speech.now(hello + "%s. Drive 1, %s. %s Your peg is number %d. Your dog is waiting there: walk to the bark with W, A, S and D, and turn with the left and right arrows. Press N to go straight there." % [
-		gun_text(), DRIVE_INFO[0]["name"], DRIVE_INFO[0]["about"], peg])
+		gun_text(), _drive_at(0)["name"], _drive_at(0)["about"], peg])
 
-static func peg_pos(n: int) -> Vector3:
-	return Vector3((n - (PEGS + 1) / 2.0) * PEG_GAP, 0, 0)
+func peg_pos(n: int) -> Vector3:
+	return Vector3((n - (line + 1) / 2.0) * PEG_GAP, 0, 0)
 
-static func next_peg(n: int) -> int:
-	return (n + 1) % PEGS + 1
+func next_peg(n: int) -> int:
+	return (n + 1) % line + 1
 
 func gun_dir() -> Vector3:
 	return dir_of(yaw, pitch)
@@ -339,7 +343,7 @@ func surface_at(p: Vector3) -> String:
 		return "gravel"
 	if absf(p.z - 28.0) < 1.6:
 		return "water"
-	return DRIVE_INFO[drive]["ground"]
+	return _drive_at(drive)["ground"]
 
 ## Hedges, deep water and staying by your peg.
 func _may_go(to: Vector3) -> bool:
@@ -353,7 +357,7 @@ func _may_go(to: Vector3) -> bool:
 		_blocked("Hedge. The stream and the pegs are behind you if you turn round.", "hedge")
 		return false
 	if to.z < FIELD_FRONT:
-		_blocked("Thick wood. The birds are in there. Turn back.", "hedge")
+		_blocked("Thick cover. The birds are in there. Turn back.", "hedge")
 		return false
 	return true
 
@@ -361,7 +365,7 @@ func _surface_name(s: String) -> String:
 	return {"water": "Stream.", "gravel": "Track."}.get(s, "")
 
 func _peg_near() -> int:
-	for n in range(1, PEGS + 1):
+	for n in range(1, line + 1):
 		if pos.distance_to(peg_pos(n)) < 3.0:
 			return n
 	return 0
@@ -747,9 +751,13 @@ func _start_drive() -> void:
 	_spawn_other = randf_range(8.0, 28.0)
 	_said.clear()
 	Sfx.at("horn", Vector3(pos.x * 0.5, 2, -60), 0.0, 45.0)
-	Speech.now("Drive %d, %s. The beaters are coming through. The wood is in front of you." % [drive + 1, DRIVE_INFO[drive]["name"]])
+	Speech.now("Drive %d, %s. The beaters are coming through. The %s is in front of you." % [drive + 1, _drive_at(drive)["name"], _front()])
 	if drive == 0:
 		_say_friend_gun()
+
+## What the birds come out of.
+func _front() -> String:
+	return "wood"
 
 func _run_drive(dt: float) -> void:
 	time_left -= dt
@@ -767,7 +775,7 @@ func _run_drive(dt: float) -> void:
 		w["in"] -= dt
 		if w["in"] <= 0.0:
 			_waiting.erase(w)
-			spawn(w["kind"], w["mine"], w["index"], w["route"])
+			_break_cover(w)
 	if time_left < 12.0:
 		return
 	_spawn -= dt
@@ -777,6 +785,9 @@ func _run_drive(dt: float) -> void:
 	if _spawn_other <= 0.0:
 		_flush(false)
 		_spawn_other = randf_range(10.0, 38.0)
+
+func _break_cover(w: Dictionary) -> void:
+	spawn(w["kind"], w["mine"], w["index"], w["route"])
 
 ## How long until something else breaks cover. Often a short wait, sometimes
 ## more than half a minute with nothing at all.
@@ -818,7 +829,7 @@ func _flush(mine: bool) -> float:
 	return at
 
 func _choose_kind() -> String:
-	var table: Dictionary = DRIVE_INFO[drive]["birds"]
+	var table: Dictionary = _drive_at(drive)["birds"]
 	var total := 0
 	for k in table:
 		total += table[k]
@@ -843,7 +854,7 @@ func spawn(kind: String, mine: bool, index: int, route := "") -> Bird:
 	if not mine:
 		var other := peg
 		while other == peg:
-			other = randi_range(1, PEGS)
+			other = randi_range(1, line)
 		over = peg_pos(other)
 	if route == "":
 		var r := randf()
@@ -869,7 +880,7 @@ func spawn(kind: String, mine: bool, index: int, route := "") -> Bird:
 	b.dir.y = 0
 	b.dir = b.dir.normalized()
 	b.side = Vector3(-b.dir.z, 0, b.dir.x)
-	b.height = randf_range(s["low"], s["high"]) + (DRIVE_INFO[drive]["high"] if kind == "pheasant" else 0.0)
+	b.height = randf_range(s["low"], s["high"]) + (_drive_at(drive)["high"] if kind == "pheasant" else 0.0)
 	b.speed = s["speed"] * level["speed"] * randf_range(0.92, 1.08)
 	b.phase = randf() * TAU
 	b.wave = {"pheasant": 0.0, "partridge": 0.8, "woodcock": 3.2, "pigeon": 1.4}[kind]
@@ -888,8 +899,9 @@ func _release_bird(b: Bird, noise: bool) -> void:
 	b.pos = _path(b, 0.0)
 	b.vel = b.dir * b.speed
 	birds.append(b)
-	if noise:
-		Sfx.at("takeoff_" + b.kind, b.pos, 3.0 if b.mine else -3.0, 16.0)
+	var up: String = _info(b.kind).get("takeoff", "takeoff_" + b.kind)
+	if noise and up != "":
+		Sfx.at(up, b.pos, 3.0 if b.mine else -3.0, 16.0)
 
 const SHARED := ["id", "kind", "label", "mine", "start", "dir", "side", "height", "speed", "wave", "phase"]
 
@@ -928,7 +940,7 @@ func _fly(dt: float) -> void:
 		if b.call_in <= 0.0:
 			b.call_in = randf_range(1.8, 3.4)
 			if randf() < _info(b.kind)["call"] * b.chatty:
-				var v = Sfx.at("call_" + b.kind, b.pos, 2.0 if b.mine else -4.0, _info(b.kind).get("carry", 13.0), randf_range(0.96, 1.05))
+				var v = Sfx.at(_info(b.kind).get("voice", "call_" + b.kind), b.pos, 2.0 if b.mine else -4.0, _info(b.kind).get("carry", 13.0), randf_range(0.96, 1.05))
 				if v:
 					v.vel = b.vel
 		if not b.mine and in_charge():
@@ -936,7 +948,7 @@ func _fly(dt: float) -> void:
 
 ## The guns on the other pegs shoot at their own birds.
 func _neighbours(b: Bird) -> void:
-	for n in range(1, PEGS + 1):
+	for n in range(1, line + 1):
 		if n == peg or b.tried.has(n):
 			continue
 		var g := peg_pos(n) + Vector3(0, 1.5, 0)
@@ -995,7 +1007,8 @@ func _end_drive() -> void:
 	var text := "End of drive %d. You shot %s with %s." % [drive + 1, _count(drive_hits, "bird"), _count(drive_shots, "shot")]
 	if online:
 		text += " %s shot %s with %s. %s" % [Net.friend, _count(friend_drive_hits, "bird"), _count(friend_drive_shots, "shot"), _standing()]
-	var lying := downs.size() + falling.size() + (1 if dog_state == "out" and not dog_bird.is_empty() else 0)
+	text += _line_text()
+	var lying := downs.size() + falling.filter(func(f): return f["mine"]).size() + (1 if dog_state == "out" and not dog_bird.is_empty() else 0)
 	if lying > 0:
 		text += " %s still to pick up. Press Q to send your dog." % _count(lying, "bird")
 	if drive + 1 >= DRIVES:
@@ -1009,8 +1022,16 @@ func _end_drive() -> void:
 		_at_peg = false
 		_near_peg = 0
 		text += " Next is drive %d, %s. %s You move to peg %d, %s. Walk there, or press N to go straight there." % [
-			drive + 1, DRIVE_INFO[drive]["name"], DRIVE_INFO[drive]["about"], peg, _direction(peg_pos(peg))]
+			drive + 1, _drive_at(drive)["name"], _drive_at(drive)["about"], peg, _direction(peg_pos(peg))]
+		text += _next_text()
 	Speech.now(text)
+
+## More to say at the end of a drive: about the rest of the line, and about the next one.
+func _line_text() -> String:
+	return ""
+
+func _next_text() -> String:
+	return ""
 
 func _finish_day() -> void:
 	phase = "over"

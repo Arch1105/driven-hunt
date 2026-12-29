@@ -4,12 +4,13 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	Config.difficulty = int(a[0]); Config.gun = int(a[1])
 	seed(int(a[0]) * 10 + int(a[1]) + 5)
-	var g := Match.new()
+	var g := Driven.new(); g.set_up({"shoot": int(a[2]) if a.size() > 2 else 0, "guns": int(a[3]) if a.size() > 3 else 10})
 	g.set_process(false)
 	add_child(g)
 	var out := []
 	g.day_over.connect(func(s): out.append(s))
-	g.begin(8)
+	var start := mini(8, g.line); var want := []; for i in 6: want.append((start - 1 + i * 3) % g.line + 1)
+	g.begin(start)
 	var dt := 1.0 / 60
 	var pegs := []; var walk_ok := 0; var seen := []; var reach := 0; var spawned := {}; var walk_t := 0.0
 	var t := 0.0; var on := 0.0; var routes := 0; var maxv := 0
@@ -20,7 +21,7 @@ func _ready() -> void:
 		g.aim_in = Vector2.ZERO; g.move_in = Vector2.ZERO
 		if g.phase == "walk":
 			walk_t += dt
-			var d := Match.peg_pos(g.peg) - g.pos
+			var d := g.peg_pos(g.peg) - g.pos
 			if g._at_peg:
 				if g.dog_state == "heel" and g.downs.is_empty() and g.falling.is_empty() or walk_t > 90.0:
 					pegs.append(g.peg); walk_ok += 1; walk_t = 0.0; g.start_or_continue()
@@ -54,6 +55,6 @@ func _ready() -> void:
 	var used := 0
 	for v in Sfx.voices: used += int(v.owned)
 	print("RESULT %s/%s time=%d pegs=%s birds=%d reachable=%d %s loops_left=%d" % [Config.DIFFICULTIES[Config.difficulty], g.gun_text(), t, pegs, spawned.size(), reach, out, used])
-	if a.size() > 2:
+	if a.size() > 4:
 		for l in Speech.log_lines.slice(0, 22): print("  SAY ", l)
-	get_tree().quit(0 if out.size() == 1 and pegs == [8, 10, 2, 4, 6, 8] else 1)
+	get_tree().quit(0 if out.size() == 1 and pegs == want else 1)

@@ -271,3 +271,6 @@ Places, from Radio Aporee on archive.org, public domain:
   Wind in the thistles, Black Canyon City, Arizona - pinbsjp (aporee_36896_42279)
   Parsons Spring, Sycamore Creek, Arizona - lazy_bird (aporee_72729_84910)
 The Georgia pine woods use the North Carolina recording, and the California hills use the Arizona ones. All of these were cut and filtered.
+
+Added for the grouse moors in 1.13.0. From iNaturalist, inaturalist.org/sounds, Creative Commons Attribution 4.0, cut and filtered:
+  Red grouse 365247 (Richard Littauer), 1920435 (Geoff Morgan)

@@ -1,6 +1,6 @@
 # Driven Hunt
 
-An audio-first driven pheasant shoot, duck flighting, quail over a pointing dog, rabbit hunting, deer stalking and African safari game for blind players, made in Godot 4.7 and spoken through NVDA.
+An audio-first driven pheasant and grouse shoot, duck flighting, quail over a pointing dog, rabbit hunting, deer stalking and African safari game for blind players, made in Godot 4.7 and spoken through NVDA.
 
 **To play:** download `DrivenHunt-Windows.zip` from the latest release, extract it into a folder, and open `Driven Hunt.exe`. NVDA should be running, and headphones are recommended.
 

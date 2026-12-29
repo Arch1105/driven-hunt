@@ -53,7 +53,7 @@ func _process(d: float) -> void:
 	if m == null: return
 	match m.screen:
 		"modes": pick({"pheasant": 0, "flight": 1, "quail": 2, "rabbits": 3, "deer": 4, "safari": 5}[modes[rounds]])
-		"pegs": pick(4)
+		"pegs": pick(4 if ground == 1 or who == "host" else 6)
 		"sites": pick(1)
 		"others": pick(2)
 		"fields": pick(3)
@@ -80,6 +80,7 @@ func _process(d: float) -> void:
 	kills = g.kill_log.filter(func(k): return k[0] != Match.JUST_A_SHOT); shot_notes = g.kill_log.filter(func(k): return k[0] == Match.JUST_A_SHOT); score = [g.hits, g.friend_hits]
 	g.aim_in = Vector2.ZERO
 	if g is Quail and g.phase == "drive": _walk_up(g)
+	if g is Driven: marks = "peg %d friend %d, wind %.1f to %.2f, others %d, day %d, birds %d, last %s" % [g.peg, g.friend_peg, g._wind_want, g._wind_to_want, g.line_bag, g.day_bag(), g.line_over, g.history.map(func(h): return [h["peg"], h["hits"], h["friend"]])]
 	if g is Deer and g.phase == "drive": _stalk(g)
 	if special in ["pack", "packj"] and g is Deer and g.phase == "drive":
 		if g.closing > 0 and closed_at < 0.0: closed_at = g.run_time; print("CLOSING %s at %.0f, time left %.0f, %s" % [who, g.run_time, g.time_left, Speech.last]); var n: int = g.shots; g.fire(); if g.shots > n: print("BAD shot after packing up")
@@ -90,9 +91,10 @@ func _process(d: float) -> void:
 		elif not g._me_ready: g.start_or_continue()
 	elif g.phase == "final": g.start_or_continue()
 	elif g.phase == "drive":
-		if special == "leave" and who == "host" and g.run_time > 40.0: print("host leaves"); Net.close(); get_tree().quit(); m = null; return
+		if special == "leave" and who == "host" and g.run_time > (12.0 if g is Driven else 40.0): print("host leaves"); Net.close(); get_tree().quit(); m = null; return
 		if special == "finish" and who == "join" and g.run_time > 60.0 and not acted: acted = true; g.pack_up_both()
 		if special == "leave" and g.run_time > (110.0 if g is Quail else 220.0): g.pack_up()
+		if g.run_time < 1.0: last_mark = 0
 		var mark := int(g.run_time / 5.0)
 		if mark > last_mark:
 			last_mark = mark

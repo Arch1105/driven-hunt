@@ -2,7 +2,12 @@ extends Control
 ## Menus, keys, controller and the large-print screen. Everything shown is also spoken.
 
 const HELP := [
-	"There are six kinds of shooting: pheasants, duck and geese, quail, rabbits, deer stalking, and an African big game safari. On a pheasant shoot you are one of ten guns. There are six drives of three minutes, each in a different place. After each drive you move up two pegs.",
+	"There are six kinds of shooting: pheasants, duck and geese, quail, rabbits, deer stalking, and an African big game safari. Each uses the gun you have picked for it in Choose your gun.",
+	"On a pheasant shoot you choose where to go, how many people to shoot with, and your first peg. There are eight shoots. Ashcombe Park has by far the most birds, Thistle Bank has the fewest, Raven Combe has the highest, and Barrow Down has fast, low partridges. Carrick Moor is a grouse moor, Fell End has some drives on the moor and some below it, and Reed Hall has duck as well as pheasants. A day is six drives of three minutes, and after each drive you move up three pegs. Your card tells you which peg you will be on for every drive.",
+	"Your peg matters. On every drive most of the birds cross one part of the line, so a hot peg may have birds pouring over it while a quiet peg only sees a few. The other guns shoot what comes over them. You can shoot at anything you can reach. At the end you hear how many birds were shot altogether in the day.",
+	"Now and then something unexpected comes over, such as a woodcock, a snipe, a few teal, a goose, or golden plover on the moors. If it is coming near you, somebody shouts what it is.",
+	"The wind gets up, drops and swings round during a pheasant drive, and you are told when it does. You can also hear which side it blows from, and C tells you the wind and where the birds mostly cross. Birds with the wind behind them fly faster, a side wind pushes them along the line, and a wind from behind the guns can bring some back over from behind you. Some birds curl away, speed up, slow down, climb very high or come very low.",
+	"Shooting pheasants together, you go to Alder Farm with ten guns, and each of you picks your own peg.",
 	"Walk with W, A, S and D. Hold Shift to run between drives. Your dog barks at your next peg. F says where your peg is, and N takes you straight there.",
 	"Left and right arrows swing the gun and turn you. Up and down arrows raise and lower it. What you hear in the middle is straight in front of you. Sounds behind you are duller.",
 	"Listen for wings and calls, then swing until the bird is in the middle. The aim clicks get faster as you get close. High clicks mean raise the gun, low clicks mean lower it. A quick double click means shoot.",
@@ -79,6 +84,11 @@ var _site := 0
 var _others := 5
 var _field := 0
 var _ground := 0
+var _shoot := 0              # the pheasant shoot, how many guns, your first peg and the order of the drives
+var _line := 8
+var _first_peg := 4
+var _drives: Array = []
+var _their_day := []         # the friend has picked a peg for pheasants, and now it is your turn
 var _covert := 0             # where you last went for quail
 var _chosen_time := {"rabbits": 0, "quail": 0, "online": 1, "deer": 1, "deer online": 2, "safari": 2, "safari online": 2}      # where each time menu was left
 var _timing := "rabbits"      # what the time menu is for
@@ -205,7 +215,7 @@ func _choose() -> void:
 		"main":
 			match index:
 				M_GUN: _kinds()
-				M_PHEASANT: _pegs()
+				M_PHEASANT: _shoots()
 				M_DUCK: _sites()
 				M_QUAIL: _coverts()
 				M_RABBIT: _fields()
@@ -229,7 +239,34 @@ func _choose() -> void:
 					await get_tree().create_timer(0.8).timeout
 					get_tree().quit()
 		"pegs":
-			_launch({"mode": "pheasant", "peg": index + 1})
+			_first_peg = index + 1
+			if not _their_day.is_empty():
+				var day := _their_day
+				_their_day = []
+				day[0]["friend_peg"] = int(day[0].get("peg", 5))
+				day[0]["peg"] = _first_peg
+				_begin(day[0], day[1])
+			elif Net.connected:
+				_launch({"mode": "pheasant", "peg": _first_peg, "wind": [randf_range(3.0, 20.0), randf_range(-PI, PI)]})
+			else:
+				_shuffle_drives()
+				_card()
+		"shoots":
+			_shoot = index
+			_line_menu()
+		"line":
+			_line = index + Driven.LEAST_GUNS
+			_pegs()
+		"card":
+			if index == 0:
+				_launch({"mode": "pheasant", "shoot": _shoot, "guns": _line, "peg": _first_peg, "order": _drives.duplicate()})
+			elif index <= Match.DRIVES:
+				Speech.now("%s Birds mostly cross %s." % [_drive_info(index - 1)["about"], Driven.where_hot(Driven.hot_of(Driven.SHOOTS[_shoot], _drives[index - 1]))])
+			elif index == Match.DRIVES + 1:
+				_shuffle_drives()
+				_card("The drives are in a new order. ", index)
+			else:
+				_pegs()
 		"modes":
 			match index:
 				0: _pegs()
@@ -348,10 +385,17 @@ func _choose() -> void:
 func _back() -> void:
 	match screen:
 		"pegs":
-			if Net.connected:
+			if not _their_day.is_empty():
+				_their_day = []
+				Net.close()
+				_online()
+			elif Net.connected:
 				_modes("", 0)
 			else:
-				_main_menu("", M_PHEASANT)
+				_line_menu()
+		"shoots": _main_menu("", M_PHEASANT)
+		"line": _shoots()
+		"card": _pegs()
 		"modes":
 			Net.close()
 			_online()
@@ -434,9 +478,44 @@ func _move(by: int) -> void:
 
 func _pegs(intro := "") -> void:
 	var list := []
-	for i in range(1, Match.PEGS + 1):
+	var guns := Driven.MOST_GUNS if Net.connected else _line
+	for i in range(1, guns + 1):
 		list.append("Peg %d" % i)
-	_show("pegs", "Choose your peg", list, intro + "Choose your peg. Peg 1 is the left end of the line and peg 10 is the right end. ", 4)
+	_show("pegs", "Choose your peg", list, intro + "Choose your peg for the first drive. Peg 1 is the left end of the line and peg %d is the right end. You move up %d pegs after each drive. " % [guns, Driven.MOVE_UP], clampi(_first_peg, 1, guns) - 1)
+
+func _shoots() -> void:
+	var list := []
+	for s in Driven.SHOOTS:
+		var best: int = Config.best_shoots.get(s["id"], 0)
+		list.append("%s. %s%s" % [s["name"], s["about"], " Your best bag there is %d" % best if best > 0 else ""])
+	_show("shoots", "Pheasant shooting", list, "Pheasant shooting. Choose which shoot to go to. ", _shoot)
+
+func _line_menu() -> void:
+	var list := []
+	for n in range(Driven.LEAST_GUNS, Driven.MOST_GUNS + 1):
+		list.append("%d other guns, %d pegs" % [n - 1, n])
+	_show("line", "How many people", list, "%s. How many people do you want to shoot with? With fewer, more of the birds come to you. " % Driven.SHOOTS[_shoot]["name"], _line - Driven.LEAST_GUNS)
+
+func _shuffle_drives() -> void:
+	var was := _drives.duplicate()
+	while _drives == was or _drives.is_empty():
+		_drives = range(Match.DRIVES)
+		_drives.shuffle()
+
+func _drive_info(n: int) -> Dictionary:
+	return Driven.drives_of(Driven.SHOOTS[_shoot])[_drives[n]]
+
+## The card for the day: every drive, and the peg you will be on.
+func _card(intro := "", at := 0) -> void:
+	var list := ["Start the day"]
+	var on := _first_peg
+	var pegs := []
+	for i in Match.DRIVES:
+		pegs.append(str(on))
+		list.append("Drive %d, %s, peg %d. %s" % [i + 1, _drive_info(i)["name"], on, _up(Driven.peg_worth(on, _line, Driven.hot_of(Driven.SHOOTS[_shoot], _drives[i])))])
+		on = Driven.move_up(on, _line)
+	list.append_array(["Put the drives in a different order", "Back"])
+	_show("card", "Your day", list, intro if intro != "" else "Your day at %s. Your pegs are %s. Arrow down to hear each drive, or press Enter to start. " % [Driven.SHOOTS[_shoot]["name"], ", ".join(pegs)], at)
 
 # ---------------------------------------------------------- guns and flighting
 
@@ -768,7 +847,7 @@ func _modes(intro := "", at := 0) -> void:
 ## The creator of the game has chosen. If you are still busy with the last one, it waits for you.
 func _on_day(setup: Dictionary, difficulty: int) -> void:
 	if game == null and screen != "results":
-		_begin(setup, difficulty)
+		_join_day(setup, difficulty)
 		return
 	_pending = [setup, difficulty]
 	if screen == "results":
@@ -776,13 +855,21 @@ func _on_day(setup: Dictionary, difficulty: int) -> void:
 	else:
 		Speech.queue("%s has finished, and is waiting for you to start the next one." % Net.friend)
 
+## For pheasants, each of you picks a peg. Anything else starts straight away.
+func _join_day(setup: Dictionary, difficulty: int) -> void:
+	if setup.get("mode", "") != "pheasant":
+		_begin(setup, difficulty)
+		return
+	_their_day = [setup.duplicate(), difficulty]
+	_pegs("%s has chosen pheasants, and is on peg %d. " % [Net.friend, int(setup.get("peg", 5))])
+
 func _next_round() -> void:
 	if not Net.connected:
 		_main_menu()
 	elif not _pending.is_empty():
 		var p := _pending
 		_pending = []
-		_begin(p[0], p[1])
+		_join_day(p[0], p[1])
 	elif Net.host:
 		_modes()
 	else:
@@ -796,6 +883,7 @@ func _on_failed(reason: String) -> void:
 
 func _on_left() -> void:
 	_pending = []
+	_their_day = []
 	if screen in ["wait", "modes", "pegs", "sites", "others", "fields", "coverts", "grounds", "times"]:
 		_online("%s has left. " % Net.friend)
 	elif screen == "results":
@@ -890,12 +978,14 @@ func _begin(setup: Dictionary, difficulty: int) -> void:
 			m = Deer.new()
 			(m as Deer).set_up(int(setup.get("site", 0)), int(minutes))
 		_:
-			m = Match.new()
+			m = Driven.new()
+			(m as Driven).set_up(setup)
+			(m as Driven).friend_peg = clampi(int(setup.get("friend_peg", 0)), 0, m.line)
 	m.online = Net.connected
 	m.use_level(difficulty)      # the same for both players
 	last_setup = setup
 	_play(m)
-	m.begin(clampi(int(setup.get("peg", 5)), 1, Match.PEGS))
+	m.begin(clampi(int(setup.get("peg", 5)), 1, m.line))
 
 func _play(m: Match) -> void:
 	screen = "game"
@@ -994,6 +1084,16 @@ func _finish(s: Dictionary) -> void:
 		list.insert(at_task, line)
 		at_task += 1
 	var flight: bool = s.get("mode", "") == "flight"
+	var pheasant: bool = s.get("mode", "") == "pheasant"
+	if pheasant:
+		list.append("The other %d guns shot: %d" % [s["guns"], s["others"]])
+		var day_key: String = s["shoot"] + " day"
+		var biggest: bool = s["day"] > Config.best_shoots.get(day_key, 0)
+		if biggest:
+			Config.best_shoots[day_key] = s["day"]
+			Config.save()
+		list.push_front("Shot altogether today: %s. You %d, %sthe other %d guns %d" % [Match._count(s["day"], "bird"), s["hits"], "%s %d, " % [s["friend"], s["friend_hits"]] if s["online"] else "", s["guns"], s["others"]])
+		list.append("Biggest day at %s: %d" % [s["shoot_name"], Config.best_shoots[day_key]])
 	if flight:
 		list.append("The other %d guns shot: %d" % [s["guns"], s["others"]])
 		list.append("Duck and geese that came: %d" % s["seen"])
@@ -1018,10 +1118,13 @@ func _finish(s: Dictionary) -> void:
 		if s["driven"] > 50.0:
 			list.append("Driven on the ATV: %.1f kilometres" % (s["driven"] / 1000.0))
 	for i in s["history"].size():
-		list.append("Drive %d: %d birds, %d shots" % [i + 1, s["history"][i]["hits"], s["history"][i]["shots"]])
+		var h: Dictionary = s["history"][i]
+		list.append("Drive %d%s: %s, %s" % [i + 1, ", %s, peg %d" % [h["name"], h["peg"]] if h.has("name") else "", Match._count(h["hits"], "bird"), Match._count(h["shots"], "shot")])
 	if s["low"] > 0:
 		list.append(("Shots with no ground behind them: %d" if rifle else "Dangerous low shots: %d") % s["low"])
 	var intro := "The flight is over. " if flight else ("You head home. " if rifle or quail else "The day is over. ")
+	if pheasant:
+		intro += "Altogether, %s shot today. " % ("%d birds were" % s["day"] if s["day"] != 1 else "1 bird was")
 	if s["online"] and deer:
 		if s["points"] == s["friend_points"]:
 			intro += "It is a draw, %d points each. " % s["points"]
@@ -1038,11 +1141,18 @@ func _finish(s: Dictionary) -> void:
 			intro += "%s wins, %s to %d. " % [s["friend"], how_many.call(s["friend_hits"]), s["hits"]]
 	var best_key := "best_quail" if quail else "best_flight" if flight else ("best_rabbits" if rabbits else ("best_safari" if safari else ("best_deer" if deer else "best")))
 	var outing := "day with quail" if quail else "flight" if flight else ("evening" if rabbits else ("safari" if safari else ("stalk" if deer else "bag")))
-	if s["hits"] > Config.get(best_key):
+	if pheasant:
+		# Every shoot keeps its own best, because some have so many more birds.
+		outing = "bag at " + s["shoot_name"]
+		if s["hits"] > Config.best_shoots.get(s["shoot"], 0):
+			Config.best_shoots[s["shoot"]] = s["hits"]
+			Config.save()
+			intro += "That is your best %s yet. " % outing
+	elif s["hits"] > Config.get(best_key):
 		Config.set(best_key, s["hits"])
 		Config.save()
 		intro += "That is your best %s yet. " % outing
-	list.append("Best %s: %d" % [outing, Config.get(best_key)])
+	list.append("Best %s: %d" % [outing, Config.best_shoots.get(s["shoot"], 0) if pheasant else Config.get(best_key)])
 	_show("results", "Your quail" if quail else "Your flight" if flight else ("Your evening" if rabbits else ("Your safari" if safari else ("Your stalk" if deer else "Your day"))), list, intro + (("%s has already chosen the next one. " % Net.friend if not _pending.is_empty() else "") + "Arrow down to read your results. Enter to shoot again with %s, or Escape to leave. " % Net.friend if Net.connected else "Arrow down to read your results, and Enter for the main menu. "))
 
 func _process(delta: float) -> void:
@@ -1162,3 +1272,6 @@ func _game_key(key: Key) -> void:
 		KEY_COMMA: game.look_back(-1)
 		KEY_PERIOD: game.look_back(1)
 		KEY_ESCAPE: _pause()
+
+func _up(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)

@@ -2,6 +2,19 @@ class_name Changes
 ## The change log in the main menu, newest first. Add a version here before every release.
 
 const LIST := [
+	["1.13.0", "29 December 2026", [
+		"Pheasant shooting has eight shoots to choose from when you play by yourself, each with its own six drives. Ashcombe Park is the smart one, with far more birds in a day. Raven Combe has very high birds, Barrow Down has partridges, Thistle Bank is small and wild, and Alder Farm is the one you already know.",
+		"Grouse. Carrick Moor is a grouse moor, and Fell End has some drives up in the heather. Reed Hall has mallard and teal with the pheasants.",
+		"Surprise birds can turn up on any shoot, such as woodcock, snipe, teal, mallard, geese, or golden plover on the moors.",
+		"You choose how many people you shoot with, from three to nine others, and then which peg to start on.",
+		"After that you get a card for the day, with your peg for each drive. You move up three pegs every time. The drives come in a different order each day, and you can shuffle them again.",
+		"Pegs matter now. Birds come over the whole line, but most of them cross one part of it, so some pegs are hot and some are quiet.",
+		"The wind changes during a pheasant drive. It makes birds faster or slower, pushes them along the line, and brings them from different directions. Some birds curl away, speed up, slow right down, climb very high or come in very low. C tells you the wind.",
+		"Online pheasants: each of you picks your own peg, so you do not have to share one, and you both move up three.",
+		"At the end of the day, alone or online, you hear how many birds were shot altogether by you, your friend and the other guns.",
+		"Birds of the same kind no longer all fly at the same speed.",
+		"Your best bag and the biggest day are now kept for each shoot.",
+		"Both players need this version to play online together."]],
 	["1.12.0", "29 December 2026", [
 		"Quail shooting, alone and online. You walk behind a pointing dog. N follows it, and G tells you where it is. When it finds quail it stops and its collar beeps. Get into position, press Q, and the dog runs in and puts them up in front of you.",
 		"Five places to go: Georgia pine woods, the Oklahoma prairie, the New Mexico desert, an Arizona oak canyon and the California hills. Six kinds of quail, each with its own call. Some sit tight, and some run.",

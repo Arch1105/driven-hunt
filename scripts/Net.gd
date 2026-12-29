@@ -22,7 +22,7 @@ signal asked(what: String, args: Array)      # a request from either player
 signal drive_ended(host_hits: int, host_shots: int, guest_hits: int, guest_shots: int)
 
 const PORT := 58273
-const VERSION := 11
+const VERSION := 12
 const GIVE_UP := 120.0
 
 var port := PORT
