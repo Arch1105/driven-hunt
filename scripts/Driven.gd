@@ -30,36 +30,36 @@ const SHOOTS := [
 		{"name": "Beech Hanger", "about": "Tall beeches on a steep bank. Good high pheasants.", "birds": {"pheasant": 10}, "ground": "leaves", "high": 7.0, "hot": 0.35, "sound": ["amb_oaks"], "stream": -16.0, "life": [["jay", 3], ["woodpecker", 3], ["gtit", 3], ["kite", 1]]},
 		{"name": "Temple Wood", "about": "By the old stone temple. Birds from every corner of the wood.", "birds": {"pheasant": 7, "partridge": 2, "pigeon": 2}, "ground": "leaves", "high": 1.0, "hot": 0.85, "sound": ["amb_wood"], "stream": -15.0, "life": [["robin", 3], ["wren", 3], ["nuthatch", 3], ["owl", 1]]},
 		{"name": "The Home Drive", "about": "The famous one. The biggest flushes of the day, right at the end.", "birds": {"pheasant": 10, "partridge": 1}, "ground": "grass", "high": 4.0, "hot": 0.55, "extra": 1.3, "sound": ["amb_hedge"], "stream": -14.0, "life": [["rooks", 4], ["blackbird", 3], ["fieldfare", 2], ["raven", 1]]}]},
-	{"id": "high", "name": "Raven Combe", "birds": 135, "wind": [8.0, 28.0], "skill": 0.2,
+	{"id": "high", "name": "Raven Combe", "birds": 135, "wind": [6.0, 24.0], "skill": 0.2,
 		"about": "Deep, steep valleys with very high pheasants. Take a tight gun and a heavy cartridge.", "drives": [
 		{"name": "The Cleave", "about": "A steep valley side. High birds with the wind in their tails.", "birds": {"pheasant": 10}, "ground": "grass", "high": 9.0, "hot": 0.4, "sound": ["amb_valley"], "stream": -5.0, "life": [["raven", 4], ["buzzard", 3], ["sheep", 3], ["kite", 1]]},
 		{"name": "Black Rock", "about": "Under the crag. Some of these are nearly out of reach.", "birds": {"pheasant": 9, "pigeon": 1}, "ground": "grass", "high": 14.0, "hot": 0.65, "sound": ["amb_corrie"], "stream": -9.0, "life": [["raven", 5], ["buzzard", 2], ["sheep", 2]]},
 		{"name": "Larch Bank", "about": "Pheasants off the top of a tall larch wood.", "birds": {"pheasant": 9, "woodcock": 1}, "ground": "leaves", "high": 11.0, "hot": 0.2, "sound": ["amb_pines"], "stream": -12.0, "life": [["goldcrest", 4], ["coaltit", 4], ["jay", 2]]},
 		{"name": "Waterfall", "about": "At the bottom of the combe, where the stream is loud. Look up.", "birds": {"pheasant": 9, "pigeon": 1}, "ground": "mud", "high": 10.0, "hot": 0.5, "sound": ["amb_glen"], "stream": 0.0, "life": [["wren", 4], ["heron", 1], ["robin", 2], ["raven", 2]]},
-		{"name": "Windy Gap", "about": "A gap in the hills with nothing to stop the wind.", "birds": {"pheasant": 7, "partridge": 3}, "ground": "grass", "high": 7.0, "hot": 0.8, "gale": 7.0, "sound": ["amb_hill", "amb_wind"], "stream": -20.0, "life": [["kite", 3], ["raven", 3], ["sheep", 3], ["skylark", 1]]},
+		{"name": "Windy Gap", "about": "A gap in the hills with nothing to stop the wind.", "birds": {"pheasant": 7, "partridge": 3}, "ground": "grass", "high": 7.0, "hot": 0.8, "gale": true, "sound": ["amb_hill", "amb_wind"], "stream": -20.0, "life": [["kite", 3], ["raven", 3], ["sheep", 3], ["skylark", 1]]},
 		{"name": "Raven's Seat", "about": "The highest birds on the shoot, to finish.", "birds": {"pheasant": 10}, "ground": "grass", "high": 16.0, "hot": 0.5, "sound": ["amb_valley"], "stream": -8.0, "life": [["raven", 5], ["sheep", 3], ["buzzard", 2]]}]},
-	{"id": "down", "name": "Barrow Down", "birds": 155, "wind": [9.0, 30.0], "skill": 0.18,
+	{"id": "down", "name": "Barrow Down", "birds": 155, "wind": [6.0, 25.0], "skill": 0.18,
 		"about": "Open, windy chalk hills. Mostly partridges, fast and low, in coveys that burst apart.", "drives": [
 		{"name": "The Barrow", "about": "By the old burial mound. Partridges skimming over the brow.", "birds": {"partridge": 9, "pheasant": 1}, "ground": "grass", "high": 0.0, "hot": 0.5, "sound": ["amb_hill"], "stream": -22.0, "life": [["skylark", 5], ["sheep", 2], ["kite", 2]]},
 		{"name": "Kale Strip", "about": "A mixture of partridges and pheasants out of tall kale.", "birds": {"partridge": 6, "pheasant": 5}, "ground": "dirt", "high": 0.0, "hot": 0.25, "sound": ["amb_field", "amb_wind"], "stream": -22.0, "life": [["rooks", 3], ["pipit", 3], ["goldfinch", 2]]},
 		{"name": "Chalk Pit", "about": "You stand down in the pit, so the coveys are higher here.", "birds": {"partridge": 8, "pheasant": 2, "pigeon": 1}, "ground": "gravel", "high": 5.0, "hot": 0.75, "sound": ["amb_edge"], "stream": -22.0, "life": [["blackbird", 2], ["yellowhammer", 4], ["kite", 1]]},
 		{"name": "Barley Stubble", "about": "Miles of stubble and nothing to hide behind.", "birds": {"partridge": 9, "pigeon": 2}, "ground": "straw", "high": 0.0, "hot": 0.35, "sound": ["amb_field", "amb_wind"], "stream": -22.0, "life": [["lapwing", 4], ["skylark", 3], ["plover", 2], ["cornbunting", 2]]},
 		{"name": "Thorn Clump", "about": "A lonely clump of thorns. Birds come out both sides.", "birds": {"partridge": 5, "pheasant": 4, "pigeon": 2}, "ground": "grass", "high": 0.0, "hot": 0.9, "sound": ["amb_hedge"], "stream": -22.0, "life": [["fieldfare", 4], ["sparrows", 3], ["blackbird", 2]]},
-		{"name": "Long Down", "about": "The top of the hill, in the full wind. Hold on to your hat.", "birds": {"partridge": 8, "pheasant": 3}, "ground": "grass", "high": 2.0, "hot": 0.15, "gale": 7.0, "sound": ["amb_hill", "amb_wind"], "stream": -22.0, "life": [["skylark", 4], ["buzzard", 2], ["sheep", 3]]}]},
-	{"id": "moor", "name": "Carrick Moor", "birds": 165, "wind": [9.0, 30.0], "skill": 0.18, "odd": {"plover": 4, "snipe": 3, "teal": 2, "mallard": 1, "greylag": 1},
+		{"name": "Long Down", "about": "The top of the hill, in the full wind. Hold on to your hat.", "birds": {"partridge": 8, "pheasant": 3}, "ground": "grass", "high": 2.0, "hot": 0.15, "gale": true, "sound": ["amb_hill", "amb_wind"], "stream": -22.0, "life": [["skylark", 4], ["buzzard", 2], ["sheep", 3]]}]},
+	{"id": "moor", "name": "Carrick Moor", "birds": 165, "wind": [6.0, 25.0], "skill": 0.18, "odd": {"plover": 4, "snipe": 3, "teal": 2, "mallard": 1, "greylag": 1},
 		"about": "A real grouse moor, high up in the heather. Packs of grouse come very fast and very low, twisting with the wind.", "drives": [
 		{"name": "Heather Bank", "about": "Knee deep in heather. Grouse hugging the ground until the last moment.", "birds": {"grouse": 10}, "ground": "heather", "high": 0.0, "hot": 0.50, "sound": ["amb_hill", "amb_wind"], "stream": -20.0, "life": [["grouse", 4], ["curlew", 3], ["sheep", 2], ["pipit", 2]], "front": "moor"},
 		{"name": "Peat Hags", "about": "Black, wet peat. Coveys jink between the banks.", "birds": {"grouse": 9}, "ground": "mud", "high": 0.0, "hot": 0.20, "sound": ["amb_hill"], "stream": -12.0, "life": [["plover", 4], ["grouse", 3], ["curlew", 2], ["snipe", 2]], "front": "moor"},
 		{"name": "The Cairn", "about": "On the shoulder of the hill, beside an old stone cairn.", "birds": {"grouse": 10}, "ground": "heather", "high": 2.0, "hot": 0.75, "sound": ["amb_corrie"], "stream": -20.0, "life": [["raven", 3], ["grouse", 3], ["ouzel", 2], ["eagle", 1]], "front": "moor"},
 		{"name": "Burn Side", "about": "By a tumbling burn. Grouse lift a little to cross the water.", "birds": {"grouse": 9}, "ground": "heather", "high": 4.0, "hot": 0.40, "sound": ["amb_glen"], "stream": -2.0, "life": [["ouzel", 3], ["grouse", 3], ["sheep", 2], ["wren", 1]], "front": "moor"},
-		{"name": "Windy Ridge", "about": "Right on the top. The wind never stops, and nor do the grouse.", "birds": {"grouse": 10}, "ground": "heather", "high": 0.0, "hot": 0.85, "sound": ["amb_hill", "amb_wind"], "stream": -22.0, "life": [["raven", 3], ["plover", 3], ["grouse", 3]], "front": "moor", "gale": 7.0},
+		{"name": "Windy Ridge", "about": "Right on the top. The wind never stops, and nor do the grouse.", "birds": {"grouse": 10}, "ground": "heather", "high": 0.0, "hot": 0.85, "sound": ["amb_hill", "amb_wind"], "stream": -22.0, "life": [["raven", 3], ["plover", 3], ["grouse", 3]], "front": "moor", "gale": true},
 		{"name": "The Long Drive", "about": "A mile of moor driven in one go, so the packs are the biggest of the day.", "birds": {"grouse": 10}, "ground": "heather", "high": 1.0, "hot": 0.50, "sound": ["amb_hill"], "stream": -18.0, "life": [["grouse", 5], ["curlew", 3], ["sheep", 2], ["buzzard", 1]], "front": "moor", "extra": 1.3}]},
 	{"id": "fell", "name": "Fell End", "birds": 125, "wind": [7.0, 26.0], "skill": 0.15, "odd": {"plover": 2, "snipe": 3, "teal": 2, "mallard": 2, "greylag": 1},
 		"about": "Where the farm meets the moor. Pheasants and partridges down below, and drives up in the heather where you get grouse.", "drives": [
 		{"name": "Fell Gate", "about": "The last wood below the moor. Pheasants, with a few grouse over the top.", "birds": {"pheasant": 7, "grouse": 2}, "ground": "grass", "high": 2.0, "hot": 0.40, "sound": ["amb_valley"], "stream": -10.0, "life": [["sheep", 4], ["buzzard", 2], ["rooks", 2]]},
 		{"name": "Bracken Bank", "about": "Steep bracken. Partridges and grouse together, so listen to which is which.", "birds": {"partridge": 5, "grouse": 5}, "ground": "heather", "high": 0.0, "hot": 0.65, "sound": ["amb_hill"], "stream": -16.0, "life": [["grouse", 3], ["pipit", 3], ["sheep", 2]], "front": "moor"},
 		{"name": "Rowan Gill", "about": "A deep gill full of rowan trees. Pheasants and woodcock.", "birds": {"pheasant": 7, "woodcock": 3}, "ground": "leaves", "high": 5.0, "hot": 0.25, "sound": ["amb_glen"], "stream": -2.0, "life": [["fieldfare", 3], ["redwing", 3], ["wren", 2]]},
-		{"name": "The Tops", "about": "Out on the open moor. Grouse and nothing else.", "birds": {"grouse": 10}, "ground": "heather", "high": 0.0, "hot": 0.50, "sound": ["amb_hill", "amb_wind"], "stream": -22.0, "life": [["curlew", 3], ["plover", 3], ["grouse", 4]], "front": "moor", "gale": 5.0},
+		{"name": "The Tops", "about": "Out on the open moor. Grouse and nothing else.", "birds": {"grouse": 10}, "ground": "heather", "high": 0.0, "hot": 0.50, "sound": ["amb_hill", "amb_wind"], "stream": -22.0, "life": [["curlew", 3], ["plover", 3], ["grouse", 4]], "front": "moor", "gale": true},
 		{"name": "Sheepfold", "about": "By the old stone sheepfold. Partridges, and a stray grouse or two.", "birds": {"partridge": 7, "pheasant": 2, "grouse": 1}, "ground": "grass", "high": 0.0, "hot": 0.80, "sound": ["amb_hill"], "stream": -18.0, "life": [["sheep", 5], ["skylark", 2], ["raven", 1]]},
 		{"name": "Hall Wood", "about": "Back down by the house for the best pheasants of the day.", "birds": {"pheasant": 9, "pigeon": 1}, "ground": "leaves", "high": 6.0, "hot": 0.50, "sound": ["amb_oaks"], "stream": -14.0, "life": [["rooks", 3], ["jay", 3], ["nuthatch", 2]]}]},
 	{"id": "reed", "name": "Reed Hall", "birds": 140, "wind": [4.0, 22.0], "skill": 0.17, "odd": {"snipe": 4, "woodcock": 2, "greylag": 3, "pigeon": 2},
@@ -108,7 +108,13 @@ var wind_to := 0.0               # the way it blows: 0 is towards the wood, posi
 var _wind_want := 8.0
 var _wind_to_want := 0.0
 var _wind_in := 30.0
-var _wind_said := ["", 0.0]
+var _wind_gap := 30.0
+var _wind_goal := 8.0            # what it is slowly working towards
+var _goal_in := 0.0
+var _gale_left := 0.0
+var _told_wind := 0.0            # what you last heard about it
+var _told_from := 0.0
+var _told_strength := ""
 var _wind_voice = null
 var _day_size := 1.0
 var _odd_at: Array = []         # when something unexpected turns up in this drive
@@ -126,6 +132,7 @@ func set_up(setup: Dictionary) -> void:
 	if w is Array and w.size() == 2:
 		_wind_want = clampf(float(w[0]), 0.0, 45.0)      # the same for both players
 		_wind_to_want = float(w[1])
+		_wind_goal = _wind_want
 	wind = _wind_want
 	wind_to = _wind_to_want
 
@@ -237,7 +244,8 @@ func _start_drive() -> void:
 	line_over = 0
 	super()
 	_spawn = randf_range(4.0, 14.0)
-	_wind_in = randf_range(15.0, 45.0)
+	_wind_gap = randf_range(15.0, 45.0)
+	_wind_in = _wind_gap
 	_odd_at = []
 	for i in [0, 1, 1, 1, 2].pick_random():
 		_odd_at.append(randf_range(10.0, 150.0))
@@ -254,20 +262,45 @@ func _summary(more: Dictionary) -> Dictionary:
 func _wind_vec() -> Vector3:
 	return Vector3(sin(wind_to), 0, -cos(wind_to)) * wind * MPH
 
-## The wind gets up, drops, or swings round. Only the host decides.
-func _new_wind(fresh: bool) -> void:
+const GALE := 26.0
+const RISE := 4.0 / 60.0         # the most the wind can get up, in miles an hour each second
+const DROP := 1.5 / 60.0         # it takes much longer to die down
+
+## Wind is squeezed through a valley and blows hard over bare hills. The edge of a wood is a little quicker too.
+func _funnel() -> float:
+	var here := _place()
+	if here.has("gale") or ["amb_valley", "amb_glen", "amb_corrie"].any(func(k): return k in here["sound"]):
+		return 1.2
+	return 1.1 if ["amb_wood", "amb_oaks", "amb_pines"].any(func(k): return k in here["sound"]) else 1.0
+
+## The wind builds and dies away slowly, and a gale lasts about two drives. Only the host decides.
+func _new_wind(fresh: bool, gone := 0.0) -> void:
 	var from: float = shoot["wind"][0]
 	var to: float = shoot["wind"][1]
-	var gale: float = _drive_at(drive).get("gale", 0.0)
+	_goal_in -= gone
+	if fresh or _goal_in <= 0.0:
+		_goal_in = randf_range(120.0, 300.0)
+		_wind_goal = randf_range(from, to)
 	if fresh:
 		_wind_to_want = randf_range(-PI, PI)
-		_wind_want = randf_range(from, to) + gale
+		_wind_want = _wind_goal
 	else:
-		var r := randf()
-		if r < 0.75:
-			_wind_want = randf_range(from, to * 1.15) + gale
-		if r > 0.45:
+		var was := _wind_want
+		var goal := minf(_wind_goal * _funnel(), 40.0)
+		_wind_want = clampf(goal, was - DROP * gone, was + RISE * gone)
+		if _gale_left > 0.0 and _gale_left <= gone:
+			# It has blown itself out, and starts to fade.
+			_wind_goal = randf_range(from, lerpf(from, to, 0.5))
+			_goal_in = 300.0
+		_gale_left -= gone
+		if was >= GALE and _gale_left > 0.0:
+			_wind_want = maxf(_wind_want, GALE)
+		if randf() > 0.55:
 			_wind_to_want = wrapf(_wind_to_want + randf_range(0.5, 1.9) * (1.0 if randf() < 0.5 else -1.0), -PI, PI)
+		if was < GALE and _wind_want >= GALE:
+			_gale_left = DRIVE_SECONDS * 2.0
+	if fresh and _wind_want >= GALE:
+		_gale_left = DRIVE_SECONDS * 2.0
 
 func step(dt: float) -> void:
 	super(dt)
@@ -276,8 +309,10 @@ func step(dt: float) -> void:
 	if phase == "drive" and in_charge():
 		_wind_in -= dt
 		if _wind_in <= 0.0:
-			_wind_in = randf_range(25.0, 60.0)
-			_new_wind(false)
+			var gone := _wind_gap
+			_wind_gap = randf_range(25.0, 60.0)
+			_wind_in = _wind_gap
+			_new_wind(false, gone)
 			if online:
 				Net.send("tell", ["wind", [_wind_want, _wind_to_want, true]])
 			_say_wind()
@@ -299,13 +334,18 @@ func _strength() -> String:
 	return "Hardly any wind" if _wind_want < 5.0 else ("A light wind" if _wind_want < 11.0 else ("A steady wind" if _wind_want < 18.0 else ("A strong wind" if _wind_want < 26.0 else "Blowing a gale")))
 
 func _wind_text() -> String:
+	_told_wind = _wind_want
+	_told_from = _wind_to_want
+	_told_strength = _strength()
 	return "%s, %d miles an hour, %s" % [_strength(), roundi(_wind_want), _wind_from()]
 
+## Only said when it is noticeably different from what you were last told.
 func _say_wind() -> void:
-	var more: float = _wind_want - wind
-	if absf(more) < 4.0 and absf(wrapf(_wind_to_want - wind_to, -PI, PI)) < 0.5:
+	var more: float = _wind_want - _told_wind
+	if absf(more) < 4.0 and _strength() == _told_strength and absf(wrapf(_wind_to_want - _told_from, -PI, PI)) < 0.5:
 		return
-	Speech.queue("%s %d miles an hour, %s." % ["The wind is getting up." if more >= 4.0 else ("The wind is dropping." if more <= -4.0 else "The wind is changing."), roundi(_wind_want), _wind_from()])
+	var what := "The wind is getting up slowly." if more >= 1.5 else ("The wind is slowly dying down." if more <= -1.5 else "The wind is changing.")
+	Speech.queue("%s %s" % [what, _wind_text()])
 
 func where_am_i() -> void:
 	var facing := "the " + _front() if absf(yaw) < 45 else ("the stream" if absf(yaw) > 135 else ("the right end of the line" if yaw > 0 else "the left end of the line"))
@@ -572,6 +612,8 @@ func _on_told(what: String, args: Array) -> void:
 		line_bag += int(args[0]) - line_drive
 		line_drive = int(args[0])
 	elif what == "wind":
+		if args[0] >= GALE and _wind_want < GALE:
+			_gale_left = DRIVE_SECONDS * 2.0      # in case the host leaves
 		_wind_want = args[0]
 		_wind_to_want = args[1]
 		if args[2]:

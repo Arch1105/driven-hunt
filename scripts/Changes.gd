@@ -2,6 +2,9 @@ class_name Changes
 ## The change log in the main menu, newest first. Add a version here before every release.
 
 const LIST := [
+	["1.13.1", "29 December 2026", [
+		"The wind on pheasant days now builds up and dies down slowly, instead of jumping from a gale to a steady wind. A gale lasts about two drives and then takes a while to fade.",
+		"The wind is quicker in valleys and on bare hills, and a little quicker beside a wood."]],
 	["1.13.0", "29 December 2026", [
 		"Pheasant shooting has eight shoots to choose from when you play by yourself, each with its own six drives. Ashcombe Park is the smart one, with far more birds in a day. Raven Combe has very high birds, Barrow Down has partridges, Thistle Bank is small and wild, and Alder Farm is the one you already know.",
 		"Grouse. Carrick Moor is a grouse moor, and Fell End has some drives up in the heather. Reed Hall has mallard and teal with the pheasants.",
