@@ -2,7 +2,7 @@ extends Control
 ## Menus, keys, controller and the large-print screen. Everything shown is also spoken.
 
 const HELP := [
-	"There are five kinds of shooting: pheasants, duck and geese, rabbits, deer stalking, and an African big game safari. On a pheasant shoot you are one of ten guns. There are six drives of three minutes, each in a different place. After each drive you move up two pegs.",
+	"There are six kinds of shooting: pheasants, duck and geese, quail, rabbits, deer stalking, and an African big game safari. On a pheasant shoot you are one of ten guns. There are six drives of three minutes, each in a different place. After each drive you move up two pegs.",
 	"Walk with W, A, S and D. Hold Shift to run between drives. Your dog barks at your next peg. F says where your peg is, and N takes you straight there.",
 	"Left and right arrows swing the gun and turn you. Up and down arrows raise and lower it. What you hear in the middle is straight in front of you. Sounds behind you are duller.",
 	"Listen for wings and calls, then swing until the bird is in the middle. The aim clicks get faster as you get close. High clicks mean raise the gun, low clicks mean lower it. A quick double click means shoot.",
@@ -11,6 +11,11 @@ const HELP := [
 	"Choose your gun is the first item in the main menu. You have a shotgun for birds, a small rifle for rabbits, and a stalking rifle for deer and big game. After the shotgun you choose the cartridge. More grams means a fuller pattern and more kick. Bigger pellets carry further and are needed for geese, but there are fewer of them, so small birds can slip through.",
 	"Semi-automatic, pump and lever action guns hold three or five cartridges. R loads them one at a time, and you can shoot before it is full.",
 	"In duck flighting you wait in a hide beside the water as it gets dark, with other guns hidden around it. Duck may circle before they drop in, or go straight over. Any shot makes nearby birds flare up and turn away. Some evenings are very busy and some are very quiet. You cannot shoot birds that are sitting on the water.",
+	"In quail shooting you walk over open country behind a pointing dog. Press N to follow it, and N again or any walking key to stop. You hear its bell and its feet as it hunts from side to side in front of you. G tells you where it is, and pressing G again, or F, turns you to face it.",
+	"When the dog finds quail it stands dead still, its collar beeps, and you are told. Now walk to where you want to be, or press N to walk up just behind it. Then press Q. The dog runs into the bushes, and the quail burst up in front of you and fly away fast. Swing on to one, shoot, and then try for another. One or two sometimes sit tight and go up late, so keep a cartridge.",
+	"Do not take too long to walk up. Bobwhite and Montezuma quail sit well, but scaled and Gambel's quail often run on along the ground, and then the dog has to find them again. If you wait too long, or tread on them, they go without you.",
+	"When the birds have gone, press Q again and the dog fetches everything you shot. The ones that got away come down further on, in ones and twos, and you are told where. Press N and the dog will hunt them up again. You can also hear quail calling from the bushes. There are five places and six kinds of quail. Quail are small and quick, so a light, fast gun with plenty of small pellets is best.",
+	"Shooting quail together, you both hunt over the same dog, and either of you can send it in. If your friend is still a long way off, you are asked to press Q a second time. The gun will not fire if your friend is in front of it.",
 	"In rabbit stalking you can go anywhere. Listen for nibbling, hopping and running. Rabbits hear your footsteps, see you move, and smell you if the wind blows from you to them. Go slowly, and get low. If one thumps its foot, the others run for their holes. Wait quietly and they come back out.",
 	"Z lies down and gets up again. X kneels. B goes from standing to kneeling to lying down. The lower you are, the steadier and quieter you are, but the slower you move. Enter holds your breath for five seconds, which steadies the rifle.",
 	"Rabbits spend most of their time underground. One may pop out of one warren, then two from another, then nothing for a while. You cannot watch every warren from one place, so listen for them scrabbling out, and choose where to wait. You can only see so far, and less when lying down.",
@@ -37,27 +42,27 @@ const HELP := [
 	"Animals hear the ATV from far off, so stop well short, get off, and stalk the last few hundred metres. You cannot shoot while riding. Mud, sand, forest and loose stones slow it down.",
 	"Every kind sounds different. Teal whistle and come fast and low. Goldeneye wings whistle. Wigeon give a long whistle. Geese can be heard from far away. V tells you what is nearest and how far it is.",
 	"Q sends your dog to fetch a bird. E picks one up yourself if you walk to it.",
-	"To play online, both players need to be on the same home network. One chooses Create a game and reads out the code. The other chooses Join a game and types it. Then the one who created it chooses pheasants, duck, rabbits, deer or the safari. Whoever hits a bird or a rabbit first gets it. When it is over, press Enter to shoot again together without a new code.",
-	"Online, you each use the gun and ammunition you picked in the main menu, and you hear each other's guns. A small gun swings faster but needs better aim and does not reach as far. For duck and rabbits you choose 3, 5 or 10 minutes, or no time limit. Pheasants are a full day of six drives.",
+	"To play online, both players need to be on the same home network. One chooses Create a game and reads out the code. The other chooses Join a game and types it. Then the one who created it chooses pheasants, duck, quail, rabbits, deer or the safari. Whoever hits a bird or a rabbit first gets it. When it is over, press Enter to shoot again together without a new code.",
+	"Online, you each use the gun and ammunition you picked in the main menu, and you hear each other's guns. A small gun swings faster but needs better aim and does not reach as far. For duck, quail and rabbits you choose 3, 5 or 10 minutes, or no time limit. Pheasants are a full day of six drives.",
 	"Stalking deer together lasts 3, 5, 10, 20 or 30 minutes. You start a long way apart, and may end up after the same deer. You hear each other's shots and deer calls, so not every roar is a stag. You both see the same blood, and whoever finishes a wounded deer gets it. You are only told where your friend is if you can see them.",
 	"On safari together you both start at the savanna camp, each with your own ATV if you have one, and hear each other's engines. It lasts from 5 to 60 minutes.",
 	"Online, deer stalking and the safari are won on points, not on how many you shoot. Every animal has a value, and the rare and dangerous ones have the highest. The heavier it is, and the bigger its antlers, horns or tusks, compared with the biggest of its kind, the more is added. An animal without horns gets more for its weight instead. Together, a giant can be worth more than double.",
-	"You only get the points when you walk up to the animal and press E to tag it. Anything you have not tagged when time runs out, or when either of you packs up, scores nothing. You are reminded when five minutes, two minutes and one minute are left. Your shot adds to the points: half as much again for the head, 40 percent for the heart, 35 for the neck, 30 for both lungs, 25 for the spine, 15 for one lung and 5 for the liver. If it took more than one hit, the shot adds only half of that. You hear how the points were made up when you tag it, and T tells you who is winning and how many you have left to tag.",
+	"You only get the points when you walk up to the animal and press E to tag it. Anything you have not tagged when time runs out scores nothing. If one of you packs up while the other still has something to tag, the shooting stops and the other gets two minutes to tag it. You are reminded when five minutes, two minutes and one minute are left. Your shot adds to the points: half as much again for the head, 40 percent for the heart, 35 for the neck, 30 for both lungs, 25 for the spine, 15 for one lung and 5 for the liver. If it took more than one hit, the shot adds only half of that. You hear how the points were made up when you tag it, and T tells you who is winning and how many you have left to tag.",
 	"Tasks are in the main menu, for deer and safari when you play by yourself. Choose one from the list, easy, medium or hard, and press Enter to hear more and accept it. You can have three at a time. They carry on from one trip to the next until they are done, except those that must be done in one trip. An animal counts when you tag it, or when you pack up. While hunting, I reads your tasks and how far you have got.",
 	"Hunting rabbits together, you can go anywhere. The rabbits notice both of you, so your friend's noise can spoil your shot. C says where your friend is. The rifle will not fire if your friend is in front of it.",
 	"V tells you about the nearest bird. T gives the time and your score. C says where you are. L repeats the last thing said. Escape pauses.",
 	"If you miss hearing how a shot went, press comma. It tells you the newest kill, hit or miss, and pressing it again goes back through the older ones. Full stop goes forward again. This works in every mode, and online it has your friend's kills as well as your own shots. For deer and safari animals it also tells you the size, once you have found them.",
 	"Choose Check for updates in the main menu to get the newest version. The game downloads it, closes, and opens again by itself.",
-	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird, rabbit or deer, and A is Enter. With a rifle, left trigger holds your breath and the right shoulder button changes between standing, kneeling and lying down. For deer, the direction pad scans for tracks with up, blows the call with down, and finds water with left and a feeder with right. Pushing in the right stick walks, and pushing in the left stick gets into a seat. On safari, the left shoulder button is the ATV. While you ride it, up goes through the camps and down pours petrol.",
+	"On a controller, the left stick walks and the right stick aims. Right trigger shoots, left trigger is the second trigger, X reloads, Y sends the dog, B describes the nearest bird, rabbit or deer, and A is Enter. With a rifle, left trigger holds your breath and the right shoulder button changes between standing, kneeling and lying down. For deer, the direction pad scans for tracks with up, blows the call with down, and finds water with left and a feeder with right. For quail, up on the direction pad tells you where the dog is. Pushing in the right stick walks, and pushing in the left stick gets into a seat. On safari, the left shoulder button is the ATV. While you ride it, up goes through the camps and down pours petrol.",
 ]
 
 ## Playing with a friend. What to say, and how many minutes. 0 is no limit.
 const ONLINE_TIMES := [["3 minutes", 3], ["5 minutes", 5], ["10 minutes", 10], ["No time limit. Either of you can finish it from the Escape menu", 0]]
-const MODES := ["Pheasant shoot", "Duck flighting", "Rabbit hunting", "Deer stalking", "African big game safari"]
+const MODES := ["Pheasant shoot", "Duck flighting", "Quail shooting", "Rabbit hunting", "Deer stalking", "African big game safari"]
 const MENU_SOUND := ["amb_field", "amb_wind"]
 
 # Main menu places
-enum {M_GUN, M_PHEASANT, M_DUCK, M_RABBIT, M_DEER, M_SAFARI, M_TASKS, M_STORE, M_RECORDS, M_BIG, M_ONLINE, M_SETTINGS, M_HELP, M_CHANGES, M_UPDATE, M_EXIT}
+enum {M_GUN, M_PHEASANT, M_DUCK, M_QUAIL, M_RABBIT, M_DEER, M_SAFARI, M_TASKS, M_STORE, M_RECORDS, M_BIG, M_ONLINE, M_SETTINGS, M_HELP, M_CHANGES, M_UPDATE, M_EXIT}
 
 var screen := ""
 var items: Array = []
@@ -74,7 +79,8 @@ var _site := 0
 var _others := 5
 var _field := 0
 var _ground := 0
-var _chosen_time := {"rabbits": 0, "online": 1, "deer": 1, "deer online": 2, "safari": 2, "safari online": 2}      # where each time menu was left
+var _covert := 0             # where you last went for quail
+var _chosen_time := {"rabbits": 0, "quail": 0, "online": 1, "deer": 1, "deer online": 2, "safari": 2, "safari online": 2}      # where each time menu was left
 var _timing := "rabbits"      # what the time menu is for
 var _arms := 0                # which guns the gun menus are showing: shotguns, rabbit rifles or deer rifles
 var _trigger := [false, false]
@@ -149,7 +155,7 @@ func _draw_menu() -> void:
 	_body.text = t
 
 func _main_menu(intro := "", at := 0) -> void:
-	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Rabbit stalking", "Deer stalking", "African big game safari", "Tasks", "Store", "Deer records", "Safari records", "Play online with a friend", "Settings", "How to play", "Change log", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
+	_show("main", "Driven Hunt", ["Choose your gun", "Pheasant shoot", "Duck flighting", "Quail shooting", "Rabbit stalking", "Deer stalking", "African big game safari", "Tasks", "Store", "Deer records", "Safari records", "Play online with a friend", "Settings", "How to play", "Change log", "Update to version %s" % Updater.latest if _update_ready else "Check for updates", "Exit"], intro if intro != "" else "Main menu. ", at)
 
 enum {S_LEVEL, S_GUIDE, S_CLICKS, S_REACH, S_BACK, S_GAME, S_TEST, S_NAME, S_DONE}
 
@@ -201,6 +207,7 @@ func _choose() -> void:
 				M_GUN: _kinds()
 				M_PHEASANT: _pegs()
 				M_DUCK: _sites()
+				M_QUAIL: _coverts()
 				M_RABBIT: _fields()
 				M_DEER: _grounds()
 				M_SAFARI: _times("safari")
@@ -227,9 +234,10 @@ func _choose() -> void:
 			match index:
 				0: _pegs()
 				1: _sites(_site)
-				2: _fields()
-				3: _grounds()
-				4: _times("safari")
+				2: _coverts()
+				3: _fields()
+				4: _grounds()
+				5: _times("safari")
 		"store": _buy()
 		"tasks": _choose_task_list()
 		"board": _choose_offer()
@@ -243,6 +251,9 @@ func _choose() -> void:
 		"fields":
 			_field = index
 			_times("rabbits")
+		"coverts":
+			_covert = index
+			_times("quail")
 		"grounds":
 			_ground = index
 			_times("deer")
@@ -253,6 +264,8 @@ func _choose() -> void:
 				_launch({"mode": "flight", "site": _site, "others": _others, "minutes": minutes})
 			elif _timing == "deer":
 				_launch({"mode": "deer", "site": _ground, "minutes": minutes})
+			elif _timing == "quail":
+				_launch({"mode": "quail", "site": _covert, "minutes": minutes})
 			elif _timing == "safari":
 				_launch({"mode": "safari", "minutes": minutes})
 			else:
@@ -324,7 +337,7 @@ func _choose() -> void:
 					screen = "game"
 					items = []
 					game.pack_up()
-				"Finish now, for both of you":
+				"Finish now, for both of you", "Pack up. Your friend gets two minutes if they still have something to tag":
 					_unpause()
 					screen = "game"
 					items = []
@@ -346,14 +359,19 @@ func _back() -> void:
 		"guns": _kinds(_arms)
 		"fields":
 			if Net.connected:
-				_modes("", 2)
+				_modes("", 3)
 			else:
 				_main_menu("", M_RABBIT)
 		"grounds":
 			if Net.connected:
-				_modes("", 3)
+				_modes("", 4)
 			else:
 				_main_menu("", M_DEER)
+		"coverts":
+			if Net.connected:
+				_modes("", 2)
+			else:
+				_main_menu("", M_QUAIL)
 		"times":
 			if _timing == "flight":
 				_others_menu()
@@ -361,9 +379,11 @@ func _back() -> void:
 				_grounds()
 			elif _timing == "safari":
 				if Net.connected:
-					_modes("", 4)
+					_modes("", 5)
 				else:
 					_main_menu("", M_SAFARI)
+			elif _timing == "quail":
+				_coverts()
 			else:
 				_fields(_field)
 		"loads": _gun_menu(_gun_at)
@@ -434,7 +454,7 @@ func _book() -> GDScript:
 	return DeerRifles if _arms == 2 else Rifles
 
 func _kinds(at := 0) -> void:
-	_show("kinds", "Choose your gun", ["Shotgun, for pheasants, duck and geese. You have the %s" % _gun_text(), "Rifle, for rabbits. You have the %s" % _rifle_text(), "Stalking rifle, for deer and big game. You have the %s" % _deer_rifle_text(), "Back"], "Choose your gun. ", at)
+	_show("kinds", "Choose your gun", ["Shotgun, for pheasants, duck, geese and quail. You have the %s" % _gun_text(), "Rifle, for rabbits. You have the %s" % _rifle_text(), "Stalking rifle, for deer and big game. You have the %s" % _deer_rifle_text(), "Back"], "Choose your gun. ", at)
 
 func _gun_menu(at := -1) -> void:
 	var list := []
@@ -448,6 +468,12 @@ func _fields(at := -1) -> void:
 	for p in Rabbits.PLACES:
 		list.append("%s. %s" % [p["name"], p["about"]])
 	_show("fields", "Rabbit stalking", list, "Rabbit stalking. Choose where to go. ", _field if at < 0 else at)
+
+func _coverts() -> void:
+	var list := []
+	for p in Quail.PLACES:
+		list.append("%s. %s" % [p["name"], p["about"]])
+	_show("coverts", "Quail shooting", list, "Quail shooting, with a pointing dog. Choose where to go. ", _covert)
 
 ## What was new in each version. The newest is first.
 func _changes(at := -1) -> void:
@@ -616,7 +642,7 @@ func _time_list() -> Array:
 	return ONLINE_TIMES if Net.connected else Rabbits.TIMES
 
 func _time_key() -> String:
-	return (_timing + " online" if Net.connected else _timing) if _timing in ["deer", "safari"] else ("online" if Net.connected else "rabbits")
+	return (_timing + " online" if Net.connected else _timing) if _timing in ["deer", "safari"] else ("online" if Net.connected else ("quail" if _timing == "quail" else "rabbits"))
 
 func _times(what: String) -> void:
 	_timing = what
@@ -770,7 +796,7 @@ func _on_failed(reason: String) -> void:
 
 func _on_left() -> void:
 	_pending = []
-	if screen in ["wait", "modes", "pegs", "sites", "others", "fields", "grounds", "times"]:
+	if screen in ["wait", "modes", "pegs", "sites", "others", "fields", "coverts", "grounds", "times"]:
 		_online("%s has left. " % Net.friend)
 	elif screen == "results":
 		Speech.queue("%s has left." % Net.friend)
@@ -854,6 +880,9 @@ func _begin(setup: Dictionary, difficulty: int) -> void:
 		"rabbits":
 			m = Rabbits.new()
 			(m as Rabbits).set_up(int(setup.get("site", 0)), int(minutes))
+		"quail":
+			m = Quail.new()
+			(m as Quail).set_up(int(setup.get("site", 0)), int(minutes))
 		"safari":
 			m = Safari.new()
 			(m as Safari).set_up(0, int(minutes))
@@ -885,14 +914,16 @@ func _pause() -> void:
 		game.aim_in = Vector2.ZERO
 		game.move_in = Vector2.ZERO
 		var list := ["Carry on", "Leave the game"]
-		if game.phase == "drive" and (game is Flight or game is Rabbits):
+		if game.phase == "drive" and game is Deer:
+			list.insert(1, "Pack up. Your friend gets two minutes if they still have something to tag")
+		elif game.phase == "drive" and (game is Flight or game is Rabbits or game is Quail):
 			list.insert(1, "Finish now, for both of you")
 		_show("pause", "Menu", list, "Menu. The shoot is still going on. ")
 		return
 	get_tree().paused = true
 	for v in Sfx.voices:
 		v.player.stream_paused = true
-	_show("pause", "Paused", ["Carry on", "Pack up early", "Start the flight again", "Main menu"] if game is Flight else ["Carry on", "Pack up", "Start again", "Main menu"] if game is Rabbits else ["Carry on", "Start the day again", "Main menu"], "Paused. ")
+	_show("pause", "Paused", ["Carry on", "Pack up early", "Start the flight again", "Main menu"] if game is Flight else ["Carry on", "Pack up", "Start again", "Main menu"] if game is Rabbits or game is Quail else ["Carry on", "Start the day again", "Main menu"], "Paused. ")
 
 func _unpause() -> void:
 	get_tree().paused = false
@@ -933,8 +964,9 @@ func _finish(s: Dictionary) -> void:
 	var safari: bool = s.get("mode", "") == "safari"
 	var deer: bool = s.get("mode", "") == "deer" or safari
 	var rifle := rabbits or deer
-	var what := "Rabbits" if rabbits else ("Animals" if safari else ("Deer" if deer else "Birds"))
-	var how_many := func(n: int) -> String: return Deer._deer(n) if deer and not safari else Match._count(n, what.to_lower().trim_suffix("s"))
+	var quail: bool = s.get("mode", "") == "quail"
+	var what := "Quail" if quail else "Rabbits" if rabbits else ("Animals" if safari else ("Deer" if deer else "Birds"))
+	var how_many := func(n: int) -> String: return Quail._tally(n) if quail else Deer._deer(n) if deer and not safari else Match._count(n, what.to_lower().trim_suffix("s"))
 	var list := ["%s shot: %d" % [what, s["hits"]], "Shots fired: %d, %d percent hit" % [s["shots"], pct], "%s: %d" % [what + " you tagged" if deer else what + " picked up", s["picked"]]]
 	for who in ([["", s["biggest"]]] + ([[s["friend"], s["friend_biggest"]]] if s["online"] else []) if deer else []):
 		var whose: String = "Your" if who[0] == "" else who[0] + "'s"
@@ -965,6 +997,10 @@ func _finish(s: Dictionary) -> void:
 	if flight:
 		list.append("The other %d guns shot: %d" % [s["guns"], s["others"]])
 		list.append("Duck and geese that came: %d" % s["seen"])
+	if quail:
+		if s["furthest"] > 0:
+			list.append("Longest shot: %d metres" % s["furthest"])
+		list.append("Times your dog found quail: %d" % s["found"])
 	if rabbits:
 		list.append("Shot while running or jumping: %d" % s["moving"])
 		if s["furthest"] > 0:
@@ -985,7 +1021,7 @@ func _finish(s: Dictionary) -> void:
 		list.append("Drive %d: %d birds, %d shots" % [i + 1, s["history"][i]["hits"], s["history"][i]["shots"]])
 	if s["low"] > 0:
 		list.append(("Shots with no ground behind them: %d" if rifle else "Dangerous low shots: %d") % s["low"])
-	var intro := "The flight is over. " if flight else ("You head home. " if rifle else "The day is over. ")
+	var intro := "The flight is over. " if flight else ("You head home. " if rifle or quail else "The day is over. ")
 	if s["online"] and deer:
 		if s["points"] == s["friend_points"]:
 			intro += "It is a draw, %d points each. " % s["points"]
@@ -1000,14 +1036,14 @@ func _finish(s: Dictionary) -> void:
 			intro += "You win, %s to %d. " % [how_many.call(s["hits"]), s["friend_hits"]]
 		else:
 			intro += "%s wins, %s to %d. " % [s["friend"], how_many.call(s["friend_hits"]), s["hits"]]
-	var best_key := "best_flight" if flight else ("best_rabbits" if rabbits else ("best_safari" if safari else ("best_deer" if deer else "best")))
-	var outing := "flight" if flight else ("evening" if rabbits else ("safari" if safari else ("stalk" if deer else "bag")))
+	var best_key := "best_quail" if quail else "best_flight" if flight else ("best_rabbits" if rabbits else ("best_safari" if safari else ("best_deer" if deer else "best")))
+	var outing := "day with quail" if quail else "flight" if flight else ("evening" if rabbits else ("safari" if safari else ("stalk" if deer else "bag")))
 	if s["hits"] > Config.get(best_key):
 		Config.set(best_key, s["hits"])
 		Config.save()
 		intro += "That is your best %s yet. " % outing
 	list.append("Best %s: %d" % [outing, Config.get(best_key)])
-	_show("results", "Your flight" if flight else ("Your evening" if rabbits else ("Your safari" if safari else ("Your stalk" if deer else "Your day"))), list, intro + (("%s has already chosen the next one. " % Net.friend if not _pending.is_empty() else "") + "Arrow down to read your results. Enter to shoot again with %s, or Escape to leave. " % Net.friend if Net.connected else "Arrow down to read your results, and Enter for the main menu. "))
+	_show("results", "Your quail" if quail else "Your flight" if flight else ("Your evening" if rabbits else ("Your safari" if safari else ("Your stalk" if deer else "Your day"))), list, intro + (("%s has already chosen the next one. " % Net.friend if not _pending.is_empty() else "") + "Arrow down to read your results. Enter to shoot again with %s, or Escape to leave. " % Net.friend if Net.connected else "Arrow down to read your results, and Enter for the main menu. "))
 
 func _process(delta: float) -> void:
 	if screen == "wait":
@@ -1073,6 +1109,8 @@ func _input(event: InputEvent) -> void:
 					key = KEY_M
 				elif game.stance == Rabbits.RIDE:
 					key = PAD_RIDE.get(event.button_index, key)
+		elif screen == "game" and game is Quail and event.button_index == JOY_BUTTON_DPAD_UP:
+			key = KEY_G
 		elif screen == "game" and game is Rabbits and event.button_index == JOY_BUTTON_DPAD_UP:
 			key = KEY_H
 		if screen != "game" and event.button_index == JOY_BUTTON_B:
@@ -1109,7 +1147,9 @@ func _game_key(key: Key) -> void:
 		KEY_Z: if game is Rabbits: game.lie_down()
 		KEY_X: if game is Rabbits: game.kneel()
 		KEY_H: if game is Rabbits: game.find_hide()
-		KEY_G: if game is Deer: game.scan()
+		KEY_G:
+			if game is Deer: game.scan()
+			elif game is Quail: game.see_dog()
 		KEY_K: if game is Deer: game.use_call()
 		KEY_J: if game is Deer: game.next_call()
 		KEY_U: if game is Deer: game.find_water()

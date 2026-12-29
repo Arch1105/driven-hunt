@@ -27,8 +27,8 @@ func _ready() -> void:
 		print(mode, " unsuitable ", empty, ", most animals met: ", worst, " for ", worst_text)
 	# The board, through the menus.
 	Net.port = 58293; m = load("res://Main.tscn").instantiate(); add_child(m); await get_tree().create_timer(0.9).timeout
-	for i in 6: await key(KEY_DOWN)
-	expect("tasks item", Speech.last.begins_with("Tasks. 7 of 16")); await key(KEY_ENTER); expect("tasks", m.screen == "tasks" and "New deer tasks" in Speech.last and m.items.size() == 4)
+	for i in 7: await key(KEY_DOWN)
+	expect("tasks item", Speech.last.begins_with("Tasks. 8 of 17")); await key(KEY_ENTER); expect("tasks", m.screen == "tasks" and "New deer tasks" in Speech.last and m.items.size() == 4)
 	await key(KEY_DOWN); await key(KEY_DOWN); await hear("none finished", KEY_ENTER, "not finished any"); await key(KEY_HOME)
 	await key(KEY_ENTER); expect("deer board", m.screen == "board" and m.items.size() == 11 and "Easy" in Speech.last); for x in m.items: print("     ", x)
 	var first: String = m.items[0]; await key(KEY_ENTER); expect("one task", m.screen == "task" and "Accept this task" in Speech.last); await key(KEY_ESCAPE); expect("back to board", m.screen == "board" and m.items[0] == first)

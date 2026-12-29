@@ -251,3 +251,23 @@ Places, from Radio Aporee on archive.org, public domain unless it says otherwise
   Nkorho Bush Lodge, Sabi Sand, South Africa - jackals at night - soundz, Creative Commons Attribution-ShareAlike 3.0 (aporee_7692_9440). The files af_jackal_1 to 4 and af_jackal_yap_3 stay under that same licence.
 All of these were cut and filtered.
 More animals that borrow another's voice, because there is no free recording: African wild dogs use pet dogs, caracals use lynx and bobcat, brown hyenas use dog growls, red river hogs use wild boar, Barbary sheep use a goat and an ibex, dik-dik and duiker use a klipspringer and a muntjac, sable, roan and okapi use horse snorts, sitatunga, lesser kudu and mountain nyala use a bushbuck, black wildebeest use the common wildebeest, Thomson's gazelles use a springbok, lechwe use a fallow buck, and addax, gerenuk and topi use a deer snort.
+
+Added for quail shooting in 1.12.0. From iNaturalist, inaturalist.org/sounds. Each is Creative Commons Attribution 4.0 or free of copyright (CC0), as marked on its page there:
+  Northern bobwhite 713292 (David Gorsline), 1897098 (Grant Foster), 1919019 (Samantha Knight)
+  Scaled quail 704365 (Alejandra Pena Estrada), 733445 (Bob Nieman)
+  Gambel's quail 1859594 (Austin R. Kelly), 1343836 (Zachary Dankowicz)
+  Montezuma quail 857962 (Adam Jackson)
+  California quail 1749652 (Nina S. Zhao), 1849676 (Anne Parsons), and a covey taking off, 845428 (Michael Warner)
+  Mountain quail 1449901 (Nelson Balcar)
+From the Sunset Editorial, Gold Tape and Red sound effects libraries (CC0) - archive.org:
+  BIRDMisc-WINGS_Bird wings flapping quickly (SSE_Library_BELLS)
+  R25-19-Foley Cow Bell, the bell on the dog's collar (Library_Bells_Horns_Whistles)
+  R18-06-Straw or Brush Rattles and Crackles (Red_Library_Foley_Props_2)
+  G32-18-Radio Beeps, the beeper on the dog's collar (GOLD_TAPE_32_Electricity)
+Places, from Radio Aporee on archive.org, public domain:
+  Dawn chorus in a forest, Henderson County, North Carolina - peterjnichols (aporee_70023_81561)
+  Wind in the Tall Grass Prairie, Oklahoma - Felix Blume (aporee_38613_44126)
+  Arroyo birds and bugs, Taos County, New Mexico - danaj33 (aporee_67951_78670)
+  Wind in the thistles, Black Canyon City, Arizona - pinbsjp (aporee_36896_42279)
+  Parsons Spring, Sycamore Creek, Arizona - lazy_bird (aporee_72729_84910)
+The Georgia pine woods use the North Carolina recording, and the California hills use the Arizona ones. All of these were cut and filtered.

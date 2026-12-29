@@ -100,6 +100,7 @@ var feeders: Array[Vector3] = []
 var seats: Array[Vector3] = []
 var tracks: Array = []                 # [where, which way, when, herd, kind, running, how many]
 var dying: Array[Dictionary] = []
+var closing := 0                      # who has packed up while the other still has animals to tag: 1 the host, 2 the guest
 var call_at := 0                       # which call you are using
 var blood: Array = []                  # [where, when, which deer, what kind of wound]
 var strikes := {}                      # deer you have hit and not found yet: [where it was, its name]
@@ -508,6 +509,9 @@ func pick_up() -> void:
 
 func fire(trigger := 0) -> void:
 	if _climbing > 0.0:
+		return
+	if closing > 0 and phase == "drive":
+		_once("closed", 3.0, "No more shooting. It is only time to tag now." if closing != _who() else "You have packed up, so no more shooting.")
 		return
 	if trigger == 0:
 		_walk_to = null
@@ -1165,6 +1169,75 @@ func _time_note() -> String:
 	var n := _to_tag()
 	return " You still have %s to tag, or you get no points for %s." % [_tally(n), "it" if n == 1 else "them"] if was_online and n > 0 else ""
 
+# ---------------------------------------------- packing up, with a friend still to tag
+
+const GRACE := 120.0
+
+func _who() -> int:
+	return 1 if in_charge() else 2
+
+## Whoever packs up first gives the other two minutes to tag what they have shot.
+func pack_up_both() -> void:
+	if phase != "drive":
+		return
+	if not online:
+		_end_drive()
+	elif closing == _who():
+		Speech.now("You have already packed up. %s is still tagging." % Net.friend)
+	elif Net.host:
+		_pack(1)
+	else:
+		Net.send("ask", ["pack_up", []])
+
+## Host only.
+func _pack(who: int) -> void:
+	if closing == who:
+		return
+	var waiting := _friend_waiting.size() if who == 1 else _to_tag()
+	if closing == 0 and waiting > 0 and time_left > 1.0:
+		Net.send("tell", ["closing", [who, waiting]])
+		_close(who, waiting)
+		return
+	if closing == 0:
+		if who == 1:
+			Net.send("tell", ["packed_up", []])
+		else:
+			_packer = Net.friend
+	_end_drive()
+
+func _close(who: int, waiting: int) -> void:
+	closing = who
+	if endless():
+		drive_seconds = GRACE
+	time_left = minf(time_left, GRACE)
+	_said["Two minutes of light left."] = _clock
+	_said["Five minutes of light left."] = _clock
+	var secs := roundi(time_left)
+	var long := "two minutes" if secs >= 119 else _count(secs, "second")
+	if who == _who():
+		Speech.now("You have packed up. %s has %s to tag %s, and then it is over.%s" % [Net.friend, long, _tally(waiting), _time_note()])
+	else:
+		_packer = Net.friend
+		Sfx.flat("horn", -10.0)
+		Speech.now("%s has packed up. No more shooting. You have %s to tag %s, or you get no points for %s." % [Net.friend, long, _tally(waiting), "it" if waiting == 1 else "them"])
+
+## It is over as soon as the one who was still tagging has finished.
+func _run_drive(dt: float) -> void:
+	super(dt)
+	if closing > 0 and phase == "drive" and in_charge():
+		if (_to_tag() if closing != _who() else _friend_waiting.size()) == 0:
+			_end_drive()
+
+func _on_friend_left() -> void:
+	var mine := closing == _who()
+	super()
+	if closing == 0 or phase != "drive":
+		return
+	if mine:
+		_end_drive()             # you had packed up, and nobody is left to wait for
+	else:
+		closing = 2              # you can still finish tagging
+
 ## Yours that are down or falling, and not tagged yet.
 func _to_tag() -> int:
 	return (downs + dying).filter(func(d): return d["mine"]).size()
@@ -1819,6 +1892,7 @@ func _on_told(what: String, args: Array) -> void:
 				_feeder_runs(args[0])
 		"came": came += 1
 		"packed_up": _packer = Net.friend
+		"closing": _close(args[0], args[1])
 		"fell":
 			var b := _bird(args[0]) as Beast
 			if b:
@@ -1846,6 +1920,9 @@ func _on_asked(what: String, args: Array) -> void:
 			Sfx.at(c["sound"], friend_pos + Vector3(0, 1.2, 0), 0.0, c.get("carry", 0.0) if c.has("carry") else _kinds()[c["kind"]]["carry"], randf_range(0.97, 1.02), true)
 			if Net.host:
 				_hear_call(friend_pos, c["kind"], 2)
+	elif what == "pack_up":
+		if Net.host and phase == "drive":
+			_pack(2)
 	elif what == "tagged":
 		_friend_tagged(args[0])
 	elif what == "hit":
@@ -1892,7 +1969,7 @@ func _end_drive() -> void:
 	_walk_to = null
 	reload_left = 0.0
 	phase = "final"
-	var text := ("The light has gone." if time_left < 1.0 else ("%s has packed up, so it is over." % _packer if _packer != "" else "You unload and pack up.")) + " You shot %s with %s." % [_tally(hits), _count(shots, "shot")]
+	var text := ("The light has gone." if time_left < 1.0 and closing == 0 else ("%s has packed up, so it is over." % _packer if _packer != "" else "You unload and pack up.")) + " You shot %s with %s." % [_tally(hits), _count(shots, "shot")]
 	if online:
 		text += " %s shot %s with %s. %s" % [Net.friend, _tally(friend_hits), _count(friend_shots, "shot"), _standing()]
 	if untagged > 0:

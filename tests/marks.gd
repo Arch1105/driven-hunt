@@ -57,4 +57,24 @@ func _ready() -> void:
 	f._new_herd("okapi", f.pos + Vector3(0, 0, -60), false); f._resolve(f.birds[-1].id, "kill", 0.0, 1, "heart"); var had: int = f.points
 	f._end_drive(); print(Speech.last)
 	if f.points != had or f.untagged != 1 or f.friend_untagged != 1 or not "no points" in Speech.last or not "Not tagged" in f.kill_log[-1][1]: bad += 1; print("BAD left lying ", f.untagged, f.friend_untagged, f.kill_log[-1])
+	# Packing up while the other still has animals to tag.
+	for way in [[1, true], [2, false], [1, false]]:
+		var p := Deer.new(); p.set_up(1, 10); add_child(p); p.set_process(false); p.begin(); p.online = true; p.was_online = true; Net.host = true; p.birds.clear(); p.herds.clear()
+		for i in 2: p._new_herd("red", p.pos + Vector3(0, 0, -60), false)
+		var q: Deer.Beast = p.birds[-1]; q.marks = [[2, "heart"]]
+		if way[0] == 1: p._award(q, 2); p.pack_up_both()
+		else: p._resolve(q.id, "kill", 0.0, 1, "heart"); p._on_asked("pack_up", [])
+		print("   ", Speech.last)
+		if p.closing != way[0] or p.phase != "drive" or p.time_left > 120.0: bad += 1; print("BAD closing ", p.closing, " ", p.phase, " ", p.time_left)
+		var fired: int = p.shots; p.fire(0); if p.shots != fired: bad += 1; print("BAD shot while closing")
+		p._run_drive(1.0); if p.phase != "drive": bad += 1; print("BAD ended before tagging")
+		if way[1]: p._on_asked("tagged", [q.id])
+		elif way[0] == 2: for i in 600: p._fall(0.05)
+		if way[0] == 2: p.pos = p.downs[0]["pos"]; p.pick_up()
+		if way[0] == 1 and not way[1]:
+			for i in 125: p._run_drive(1.0)
+			if p.friend_untagged != 1 or p.friend_points != 0: bad += 1; print("BAD after two minutes")
+		else: p._run_drive(0.1)
+		if p.phase != "final": bad += 1; print("BAD still going")
+		print("   ", Speech.last.left(200)); p.online = false; p.free()
 	print("MARKS bad=", bad); get_tree().quit(bad)

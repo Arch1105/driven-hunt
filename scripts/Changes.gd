@@ -2,6 +2,13 @@ class_name Changes
 ## The change log in the main menu, newest first. Add a version here before every release.
 
 const LIST := [
+	["1.12.0", "29 December 2026", [
+		"Quail shooting, alone and online. You walk behind a pointing dog. N follows it, and G tells you where it is. When it finds quail it stops and its collar beeps. Get into position, press Q, and the dog runs in and puts them up in front of you.",
+		"Five places to go: Georgia pine woods, the Oklahoma prairie, the New Mexico desert, an Arizona oak canyon and the California hills. Six kinds of quail, each with its own call. Some sit tight, and some run.",
+		"Quail that get away come down further on, and the dog can find them again. Press Q to have it fetch the ones you shot.",
+		"Online, you both hunt over the same dog, and either of you can send it in.",
+		"Online deer stalking and safari: if one of you packs up while the other still has animals to tag, the shooting stops and the other gets two minutes to tag them. It ends sooner if everything is tagged.",
+		"Both players need this version to play online together."]],
 	["1.11.0", "29 December 2026", [
 		"Twenty two new animals on safari, alone and online, which makes forty five: sable, roan, okapi, mountain nyala, sitatunga, lechwe, addax, Barbary sheep, klipspringer, baboon, yellow-backed duiker, red river hog, gerenuk, lesser kudu, dik-dik, African wild dog, caracal, Thomson's gazelle, topi, black wildebeest, brown hyena and black-backed jackal.",
 		"The safari map is now six kilometres across instead of four. Everything you already know is still in the same place. Round the outside are six new kinds of country: the Kalahari, the Ethiopian highlands, dry thornland, great plains, miombo woodland and a papyrus swamp, each with its own camp and sounds.",

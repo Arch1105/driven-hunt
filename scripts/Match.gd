@@ -366,6 +366,9 @@ func _peg_near() -> int:
 			return n
 	return 0
 
+func _gait() -> float:
+	return 6.0 if running and phase != "drive" else 2.4
+
 func _walk(dt: float) -> void:
 	if move_in.length() < 0.15:
 		_step = minf(_step + dt, 0.45)
@@ -374,7 +377,7 @@ func _walk(dt: float) -> void:
 	var fwd := Vector3(sin(a), 0, -cos(a))
 	var right := Vector3(cos(a), 0, sin(a))
 	var way := (fwd * move_in.y + right * move_in.x).limit_length(1.0)
-	var speed := 6.0 if running and phase != "drive" else 2.4
+	var speed := _gait()
 	if surface_at(pos) == "water":
 		speed *= 0.6
 	var to := pos + way * speed * dt
@@ -455,7 +458,7 @@ func _swing(v: float, want: float, dt: float) -> float:
 	return move_toward(v, want, gun["accel"] * dt)
 
 func in_reach(b: Bird) -> bool:
-	return not b.shot and b.pos.distance_to(muzzle()) < _range(b) and elevation(b) > SAFE_PITCH
+	return not b.shot and b.pos.distance_to(muzzle()) < _range(b) and elevation(b) > _lowest()
 
 ## How far this gun and cartridge can be trusted, so the clicks suit the gun you carry.
 func _range(_b: Bird) -> float:
@@ -468,6 +471,10 @@ func _coming(b: Bird) -> bool:
 ## How close the aim must be, in degrees.
 func _tol(_b: Bird) -> float:
 	return level["tol"]
+
+## Below this a shot is dangerous.
+func _lowest() -> float:
+	return SAFE_PITCH
 
 func elevation(b: Bird) -> float:
 	var d := b.pos - muzzle()
@@ -573,13 +580,13 @@ func fire(trigger := 0) -> void:
 	pitch += kick
 	_recoil += kick
 	yaw += randf_range(-0.8, 0.8) * kick * 0.4
-	if was_pitch < SAFE_PITCH:
+	if was_pitch < _lowest():
 		low_shots += 1
 		_shot_note("Careful! That was a low shot. Keep your barrels up in the sky.")
 		return
 	if target == null:
 		for b in birds:
-			if not b.shot and elevation(b) > SAFE_PITCH and b.pos.distance_to(muzzle()) < 90.0 and rad_to_deg(aimed.angle_to(lead_point(b) - muzzle())) < level["tol"] * 1.5:
+			if not b.shot and elevation(b) > _lowest() and b.pos.distance_to(muzzle()) < 90.0 and rad_to_deg(aimed.angle_to(lead_point(b) - muzzle())) < level["tol"] * 1.5:
 				_shot_note("Too far for that gun. Wait for the double click.", b)
 				break
 		return
@@ -913,7 +920,7 @@ func _fly(dt: float) -> void:
 			continue
 		var far := b.pos.distance_to(muzzle())
 		if b.wings == null and _hears_wings(b, far):
-			b.wings = Sfx.loop_at("wings_" + b.kind, b.pos, 6.0 if b.mine else 0.0, 11.0, randf_range(0.95, 1.05))
+			b.wings = Sfx.loop_at("wings_" + _info(b.kind).get("wings", b.kind), b.pos, 6.0 if b.mine else 0.0, 11.0, randf_range(0.95, 1.05))
 		if b.wings:
 			b.wings.pos = b.pos
 			b.wings.vel = b.vel
@@ -961,6 +968,12 @@ func _fall(dt: float) -> void:
 			falling.erase(f)
 			if f["mine"]:
 				downs.append(f)
+			else:
+				_others_down(f)
+
+## A bird somebody else shot has landed. Only a shared dog cares.
+func _others_down(_f: Dictionary) -> void:
+	pass
 
 ## Where a bird ends up, kept inside the ground the dog can reach.
 func _on_ground(p: Vector3) -> Vector3:

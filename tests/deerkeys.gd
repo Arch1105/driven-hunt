@@ -65,7 +65,7 @@ func _ready() -> void:
 	await key(KEY_ENTER); await get_tree().create_timer(0.3).timeout
 	expect("results", m.screen == "results" and m.items[0] == "Deer shot: 1" and m.items.any(func(x): return x.begins_with("Deer you tagged: 1")) and Config.best_deer == 1)
 	print("   ", m.items)
-	await key(KEY_ENTER); await key(KEY_HOME); for i in 8: await key(KEY_DOWN)
+	await key(KEY_ENTER); await key(KEY_HOME); for i in 9: await key(KEY_DOWN)
 	expect("records item", Speech.last.begins_with("Deer records")); await key(KEY_ENTER)
 	expect("records", m.screen == "records" and m.items.size() >= 13 and "Heaviest of all" in Speech.last and Config.deer_records.size() == 1); print("   ", m.items)
 	await key(KEY_ESCAPE); expect("back from records", m.screen == "main" and "Deer records" in Speech.last)

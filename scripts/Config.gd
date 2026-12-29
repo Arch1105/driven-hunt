@@ -18,6 +18,7 @@ var ambience := 7
 var effects := 10
 var best := 0
 var best_flight := 0
+var best_quail := 0
 var best_rabbits := 0
 var best_deer := 0
 var deer_records := {}      # kind: [heaviest in kilos, most antler points]
@@ -57,6 +58,7 @@ func _ready() -> void:
 	effects = clampi(int(c.get_value("s", "effects", effects)), 1, 10)
 	best = int(c.get_value("s", "best", 0))
 	best_flight = int(c.get_value("s", "best_flight", 0))
+	best_quail = int(c.get_value("s", "best_quail", 0))
 	best_rabbits = int(c.get_value("s", "best_rabbits", 0))
 	best_deer = int(c.get_value("s", "best_deer", 0))
 	best_safari = int(c.get_value("s", "best_safari", 0))
@@ -80,6 +82,6 @@ func _ready() -> void:
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_rabbits", "best_deer", "deer_records", "best_safari", "safari_records", "atv", "petrol", "cans", "tasks", "task_board", "task_log", "tasks_done", "player_name", "last_version"]:
+	for k in ["difficulty", "gun", "load_id", "rifle", "rifle_load", "deer_rifle", "deer_load", "aim_guide", "click_volume", "click_range", "ambience", "effects", "best", "best_flight", "best_quail", "best_rabbits", "best_deer", "deer_records", "best_safari", "safari_records", "atv", "petrol", "cans", "tasks", "task_board", "task_log", "tasks_done", "player_name", "last_version"]:
 		c.set_value("s", k, get(k))
 	c.save(PATH)

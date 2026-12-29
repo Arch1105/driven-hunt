@@ -52,11 +52,12 @@ func pick(i: int) -> void:
 func _process(d: float) -> void:
 	if m == null: return
 	match m.screen:
-		"modes": pick({"pheasant": 0, "flight": 1, "rabbits": 2, "deer": 3, "safari": 4}[modes[rounds]])
+		"modes": pick({"pheasant": 0, "flight": 1, "quail": 2, "rabbits": 3, "deer": 4, "safari": 5}[modes[rounds]])
 		"pegs": pick(4)
 		"sites": pick(1)
 		"others": pick(2)
 		"fields": pick(3)
+		"coverts": pick(ground)
 		"grounds": pick(ground)
 		"times": pick(minutes)
 		"results":
@@ -78,7 +79,12 @@ func _process(d: float) -> void:
 	if g is Deer: extra2 = " | points %d to %d, sums %s" % [g.points, g.friend_points, "ok" if g.top[0] <= g.points else "BAD"]
 	kills = g.kill_log.filter(func(k): return k[0] != Match.JUST_A_SHOT); shot_notes = g.kill_log.filter(func(k): return k[0] == Match.JUST_A_SHOT); score = [g.hits, g.friend_hits]
 	g.aim_in = Vector2.ZERO
+	if g is Quail and g.phase == "drive": _walk_up(g)
 	if g is Deer and g.phase == "drive": _stalk(g)
+	if special in ["pack", "packj"] and g is Deer and g.phase == "drive":
+		if g.closing > 0 and closed_at < 0.0: closed_at = g.run_time; print("CLOSING %s at %.0f, time left %.0f, %s" % [who, g.run_time, g.time_left, Speech.last]); var n: int = g.shots; g.fire(); if g.shots > n: print("BAD shot after packing up")
+		if who == ("join" if special == "packj" else "host") and g.closing == 0 and not g._friend_waiting.is_empty() and g.run_time > 20.0: g.pack_up_both()
+	if g.phase == "final" and closed_at >= 0.0: print("CLOSED %s after %.0f seconds: %s" % [who, g.run_time - closed_at, Speech.last.left(260)]); closed_at = -1.0
 	if g.phase == "walk" and not g is Rabbits:
 		if not g._at_peg: g.go_to_peg()
 		elif not g._me_ready: g.start_or_continue()
@@ -86,7 +92,7 @@ func _process(d: float) -> void:
 	elif g.phase == "drive":
 		if special == "leave" and who == "host" and g.run_time > 40.0: print("host leaves"); Net.close(); get_tree().quit(); m = null; return
 		if special == "finish" and who == "join" and g.run_time > 60.0 and not acted: acted = true; g.pack_up_both()
-		if special == "leave" and g.run_time > 220.0: g.pack_up()
+		if special == "leave" and g.run_time > (110.0 if g is Quail else 220.0): g.pack_up()
 		var mark := int(g.run_time / 5.0)
 		if mark > last_mark:
 			last_mark = mark
@@ -120,6 +126,20 @@ func _drive_about(g: Safari) -> bool:
 	if g.stance == Rabbits.RIDE: g._walk_to = null; g.atv(); return true
 	return false
 var extra := ""
+var closed_at := -1.0
+var flushes := 0
+## Both follow the shared dog. The host sends it in, and the guest sends it to fetch.
+func _walk_up(g: Quail) -> void:
+	marks = "quail found %d flushed %d picked %d of %d, still down %d and %d, dog %s at %s" % [g.found, g.flushed, g.picked, g.hits, g.downs.size(), g.friend_downs.size(), g.dog_state, g.dog_pos.round()]
+	if g.loaded() < 2 and g.birds.is_empty(): g.start_reload()
+	if g._up or randf() > 0.05: return
+	match g.dog_state:
+		"point":
+			if g.dog_pos.distance_to(g.pos) > 7.0:
+				if not g._walk_up: g.go_to_peg()
+			elif not g.online or who == ("host" if g.flushed % 2 == 0 else "join"): g.send_dog()
+		"hunt": if not g.following: g.go_to_peg()
+		"wait": if who == "join" and g._lying() > 0: g.send_dog()
 var shot_notes := []
 var extra2 := ""
 
@@ -128,6 +148,7 @@ func _stalk(g: Deer) -> void:
 	if g is Safari and _drive_about(g): return
 	# Tags most of what it shoots, but leaves whatever falls near the end.
 	var mine: Array = g.downs.filter(func(d): return d["mine"])
+	if (special == "pack" and who == "join" or special == "packj" and who == "host") and g.closing == 0: mine = []
 	if not mine.is_empty() and g.time_left > 12.0 and randf() < 0.05:
 		if g.stance == Rabbits.SIT: g.pick_up(); return
 		var was: Vector3 = g.pos; g.pos = g._down(mine[0]["pos"]); g.pick_up(); g.pos = was

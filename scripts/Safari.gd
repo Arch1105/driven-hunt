@@ -992,7 +992,7 @@ func _low_of(who: int) -> int:
 
 func _may_charge(h: Dictionary, more: float) -> bool:
 	var k: Dictionary = GAME[h["kind"]]
-	if not k.has("temper") or phase != "drive":
+	if not k.has("temper") or phase != "drive" or closing > 0:
 		return false
 	var who := _me
 	if online and _flat(friend_pos, h["at"]) < _flat(pos, h["at"]):
