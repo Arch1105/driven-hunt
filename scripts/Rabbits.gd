@@ -19,13 +19,13 @@ const TIMES := [["10 minutes", 10], ["20 minutes", 20], ["No time limit. Stay as
 const EDGE := 135.0
 const GRAVITY := 9.8
 
-enum {STAND, KNEEL, LIE, SIT, RIDE}      # sitting is for the high seats in deer stalking, riding for the safari
-const POSTURE := ["standing", "kneeling", "lying down", "up in a high seat", "riding an ATV"]
-const EYE := [1.5, 0.9, 0.35, 4.2, 1.5]
-const PACE := [2.0, 1.0, 0.5, 0.0, 0.0]
-const SEES := [1.0, 0.92, 0.7, 1.3, 1.0]      # how far you can see, compared with standing
-const QUIET := [1.0, 0.45, 0.16, 0.12, 1.0]        # how much of you can be heard and seen
-const SWAY := [0.95, 0.42, 0.12, 0.2, 1.0]        # degrees the rifle wanders
+enum {STAND, KNEEL, LIE, SIT, RIDE, BACK}      # sitting is for the high seats in deer stalking, riding for the safari, and back is behind your friend
+const POSTURE := ["standing", "kneeling", "lying down", "up in a high seat", "riding an ATV", "on the back of the ATV"]
+const EYE := [1.5, 0.9, 0.35, 4.2, 1.5, 1.7]
+const PACE := [2.0, 1.0, 0.5, 0.0, 0.0, 0.0]
+const SEES := [1.0, 0.92, 0.7, 1.3, 1.0, 1.0]      # how far you can see, compared with standing
+const QUIET := [1.0, 0.45, 0.16, 0.12, 1.0, 1.0]        # how much of you can be heard and seen
+const SWAY := [0.95, 0.42, 0.12, 0.2, 1.0, 0.6]        # degrees the rifle wanders
 
 const LOUD := {"grass": 1.0, "straw": 1.55, "leaves": 1.7, "sand": 0.6}
 const AIMING := [{"tol": 3.4, "wary": 0.7}, {"tol": 2.0, "wary": 1.0}, {"tol": 1.3, "wary": 1.25}]

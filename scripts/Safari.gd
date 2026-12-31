@@ -171,6 +171,7 @@ const MOST_CANS := 6
 const THIRST := 3.3            # litres for each kilometre
 const TOP_SPEED := 14.0
 const CAMP_REACH := 25.0
+const HOP_ON := 6.0             # metres from your friend's ATV
 
 # The map is made once, the same on every computer.
 static var _where := PackedByteArray()
@@ -364,7 +365,7 @@ func _safe_top() -> float:
 func hidden(p: Vector3, low: int) -> bool:
 	if low == SIT:
 		return true
-	if low == STAND or low == RIDE:
+	if low == STAND or low >= RIDE:
 		return false
 	var i := int((p.x + HALF) / HIDE)
 	var j := int((p.z + HALF) / HIDE)
@@ -542,6 +543,10 @@ func _walk(dt: float) -> void:
 			stance = STAND
 			Speech.queue("You are back on your feet. Your hands are shaking.")
 		return
+	if stance == BACK:
+		_ride_behind(dt)
+		_notice_land(dt)
+		return
 	if _pouring > 0.0:
 		_noise = 0.3
 		move_in = Vector2.ZERO
@@ -602,6 +607,62 @@ func _ride(dt: float) -> void:
 		_walk_to = null
 		_arrived()
 
+## On the back of your friend's ATV. They drive, and you can shoot.
+func _ride_behind(dt: float) -> void:
+	_call_wait -= dt
+	_scan_wait -= dt
+	_noise = 0.0                  # the engine is already heard from the driver
+	_puff = maxf(0.0, _puff - dt * 0.12)
+	if _holding:
+		_breath -= dt
+		if _breath <= 0.0:
+			_holding = false
+			Speech.queue("Breathe.")
+	else:
+		_breath = minf(5.0, _breath + dt * 1.2)
+	if move_in.length() > 0.15:
+		_once("not driving", 4.0, "%s is driving. Press E to get off." % Net.friend)
+	move_in = Vector2.ZERO
+	if not online or friend_posture != RIDE:
+		_hop_off()
+		Speech.queue("The ATV has stopped, and you get off." if not online else "%s is off the ATV, so you get off too." % Net.friend)
+		return
+	# Word of where they are comes ten times a second, so glide between.
+	var to := friend_pos if _flat(friend_pos, pos) > 25.0 else pos.lerp(friend_pos, 1.0 - exp(-12.0 * dt))
+	pos = _down(to)
+	_surface = surface_at(pos)
+
+func _may_hop_on() -> bool:
+	return online and phase == "drive" and friend_posture == RIDE and stance < SIT and _climbing <= 0.0 and _flat(friend_pos, pos) < HOP_ON
+
+func _hop_on() -> void:
+	if _friend_speed > 3.0:
+		Speech.now("%s is going too fast for you to get on." % Net.friend)
+		return
+	_walk_to = null
+	_holding = false
+	_hid = false
+	stance = BACK
+	Sfx.flat("stance", -4.0)
+	Speech.now("You get on the back of %s's ATV. They drive, and you can shoot. It is steadier when they stop. E gets off." % Net.friend)
+
+func _hop_off() -> void:
+	_walk_to = null
+	_holding = false
+	stance = STAND
+	Sfx.flat("stance", -4.0)
+	pos = _down(pos + Vector3(-1.2, 0, 0).rotated(Vector3.UP, -deg_to_rad(yaw)))
+
+func _ask_off() -> void:
+	if _friend_speed > 4.0:
+		Speech.now("Wait for %s to slow down first." % Net.friend)
+		return
+	_hop_off()
+	Speech.now("You get off %s's ATV." % Net.friend)
+
+func _friend_in_the_way() -> bool:
+	return stance != BACK and super()
+
 func _burn(litres: float) -> void:
 	if Config.petrol <= 0.0:
 		return
@@ -651,7 +712,9 @@ func _stop_engine(heard := true) -> void:
 func atv() -> void:
 	if phase != "drive" or _down_for > 0.0 or _pouring > 0.0:
 		return
-	if not Config.atv:
+	if stance == BACK:
+		_ask_off()
+	elif not Config.atv:
 		Speech.now("You do not have an ATV. You can get one free in the store, in the main menu.")
 	elif stance == SIT or _climbing > 0.0:
 		Speech.now("Press E to climb down first.")
@@ -690,7 +753,9 @@ func refuel() -> void:
 	if phase != "drive" or _down_for > 0.0 or _pouring > 0.0 or stance == SIT:
 		return
 	var room := TANK - Config.petrol
-	if not Config.atv:
+	if stance == BACK:
+		Speech.now("Only %s can put petrol in this one." % Net.friend)
+	elif not Config.atv:
 		Speech.now("You do not have an ATV. You can get one free in the store, in the main menu.")
 	elif stance == RIDE and absf(_speed) > 0.5:
 		Speech.now("Stop first.")
@@ -747,6 +812,9 @@ func _notice_gap() -> float:
 func go_to_peg() -> void:
 	if _down_for > 0.0 or _pouring > 0.0:
 		return
+	if stance == BACK:
+		Speech.now("%s is driving. Press E to get off and walk." % Net.friend)
+		return
 	if stance == RIDE and Config.petrol <= 0.0:
 		Speech.now("The tank is empty. Press P to pour in a can, or M to get off and walk.")
 		return
@@ -765,11 +833,16 @@ func _aim_guide(dt: float) -> void:
 		super(dt)
 
 func _wander() -> Vector2:
-	return super() * (1.0 + 1.3 * clampf(_shake / 20.0, 0.0, 1.0))
+	var jolts := 1.0
+	if stance == BACK:
+		jolts = 1.0 + 2.2 * clampf(_friend_speed / TOP_SPEED, 0.0, 1.0)      # rough ground at speed
+	return super() * jolts * (1.0 + 1.3 * clampf(_shake / 20.0, 0.0, 1.0))
 
 func set_stance(to: int) -> void:
 	if stance == RIDE:
 		Speech.now("Press M to get off the ATV first.")
+	elif stance == BACK:
+		Speech.now("Press E to get off the ATV first.")
 	elif _down_for <= 0.0:
 		super(to)
 
@@ -789,7 +862,7 @@ func start_reload() -> void:
 		super()
 
 func scan() -> void:
-	if stance == RIDE and absf(_speed) > 3.0:
+	if (stance == RIDE and absf(_speed) > 3.0) or (stance == BACK and _friend_speed > 3.0):
 		Speech.now("Slow down to look for tracks.")
 	elif _down_for <= 0.0:
 		super()
@@ -801,9 +874,16 @@ func use_call() -> void:
 func pick_up() -> void:
 	if _down_for > 0.0:
 		return
-	if stance == RIDE and not downs.any(func(d): return _flat(d["pos"], pos) < 5.0):
-		Speech.now("Press M to get off the ATV first.")
-		return
+	if not downs.any(func(d): return _flat(d["pos"], pos) < 5.0):
+		if stance == RIDE:
+			Speech.now("Press M to get off the ATV first.")
+			return
+		if stance == BACK:
+			_ask_off()
+			return
+		if _may_hop_on():
+			_hop_on()
+			return
 	super()
 
 # ---------------------------------------------------------------- waking and sleeping
@@ -885,7 +965,10 @@ func _countryside(dt: float) -> void:
 	super(dt)
 	_second -= dt
 	if _friend_engine:
-		_friend_engine.pos = friend_pos
+		_friend_engine.pos = pos if stance == BACK else friend_pos
+		_friend_engine.gain = -9.0 if stance == BACK else 0.0
+	if stance == BACK or (stance == RIDE and friend_posture == BACK):
+		_said["friend seen"] = _clock         # no need to be told, they are right there
 	if _second > 0.0 or phase != "drive":
 		return
 	_second = 1.0
@@ -1228,7 +1311,15 @@ func _on_friend_moved(to: Vector3, their_time: float, posture: int, noise: float
 		Sfx.at("atv_stop", to, 0.0, 12.0)
 	if _friend_engine:
 		_friend_engine.pitch = 0.62 + 0.85 * _friend_speed / TOP_SPEED
-	if posture == RIDE:
+	if posture != friend_posture:
+		_friend_speed = 0.0          # getting on or off is a step to the side, not driving
+	if posture == BACK and friend_posture != BACK and phase == "drive" and stance == RIDE:
+		Sfx.flat("stance", -4.0)
+		Speech.queue("%s gets on the back. You drive, and they can shoot. Slow down if they want to get off." % Net.friend)
+	elif friend_posture == BACK and posture == STAND and stance == RIDE:
+		Sfx.flat("stance", -4.0)
+		Speech.queue("%s has got off." % Net.friend)
+	if posture >= RIDE:
 		_friend_step = -INF
 	elif _friend_step < 0.0:
 		_friend_step = 0.0
@@ -1252,7 +1343,7 @@ func _end_drive() -> void:
 	_friend_engine = null
 	_down_for = 0.0
 	_pouring = 0.0
-	if stance == RIDE:
+	if stance >= RIDE:
 		stance = STAND
 	asleep.clear()
 	Config.save()
@@ -1278,7 +1369,7 @@ func where_am_i() -> void:
 		if _flat(_map_camps[i], pos) < _flat(_map_camps[camp], pos):
 			camp = i
 	Speech.now("In the %s, facing %s, %s%s, on %s.%s%s The wind is blowing %s. %s camp is %s.%s" % [land["name"], facing, POSTURE[stance], ", hidden" if _hid and stance != SIT else "", under, lie, " Rifle %s." % ("level" if absf(pitch) < 1.0 else "%d degrees %s" % [roundi(absf(pitch)), "up" if pitch > 0.0 else "down"]) if stance != RIDE else "", _wind_side(),
-		LANDS[camp]["name"].left(1).to_upper() + LANDS[camp]["name"].substr(1), _direction(_map_camps[camp]) if _flat(_map_camps[camp], pos) > 5.0 else "here", " " + _petrol_text() if stance == RIDE else ""])
+		LANDS[camp]["name"].left(1).to_upper() + LANDS[camp]["name"].substr(1), _direction(_map_camps[camp]) if _flat(_map_camps[camp], pos) > 5.0 else "here", " " + _petrol_text() + (" %s is on the back." % Net.friend if online and friend_posture == BACK else "") if stance == RIDE else ""])
 
 func _petrol_text() -> String:
 	return "%d litres of petrol and %s." % [ceili(Config.petrol), Match._count(Config.cans, "can")]

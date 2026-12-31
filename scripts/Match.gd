@@ -1353,7 +1353,7 @@ func pack_up_both() -> void:
 		Net.send("ask", ["pack_up", []])
 
 func _on_friend_moved(to: Vector3, their_time: float, posture: int, noise: float) -> void:
-	friend_posture = clampi(posture, 0, 4)
+	friend_posture = clampi(posture, 0, 5)
 	friend_noise = noise
 	_friend_step += to.distance_to(friend_pos)
 	friend_pos = to

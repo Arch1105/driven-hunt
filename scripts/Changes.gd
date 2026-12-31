@@ -2,6 +2,11 @@ class_name Changes
 ## The change log in the main menu, newest first. Add a version here before every release.
 
 const LIST := [
+	["1.14.0", "31 December 2026", [
+		"Fixed: after a long time playing, NVDA went silent and then the game froze. The game had a limit of about 1,300 spoken messages before this happened, in every mode, alone or online. There is no limit now.",
+		"If the part of the game that talks to NVDA ever stops, it starts itself again.",
+		"Online safari: ride on the back of your friend's ATV. When they are on it, go up to it and press E. They drive, and you can shoot. The driver cannot. Your aim is shakier the faster they go. Press E again to get off once they slow down.",
+		"Both players need this version to play online together."]],
 	["1.13.1", "29 December 2026", [
 		"The wind on pheasant days now builds up and dies down slowly, instead of jumping from a gale to a steady wind. A gale lasts about two drives and then takes a while to fade.",
 		"The wind is quicker in valleys and on bare hills, and a little quicker beside a wood."]],

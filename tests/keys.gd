@@ -85,7 +85,7 @@ func _ready() -> void:
 	await key(KEY_DOWN); await key(KEY_ENTER); expect("pack up", m.game.phase == "final" and not get_tree().paused and "pack up early" in Speech.last)
 	await key(KEY_ENTER); await get_tree().create_timer(0.2).timeout; expect("flight results", m.screen == "results" and m.items.any(func(x): return "other 10 guns" in x))
 	await key(KEY_ENTER); await key(KEY_END); await key(KEY_UP); await key(KEY_UP); expect("change log item", Speech.last.begins_with("Change log"))
-	await key(KEY_ENTER); expect("change log", m.screen == "changes" and "Version 1.13.1" in Speech.last and "1 of 15" in Speech.last); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_ENTER); expect("one version", m.screen == "version" and "Comma and full stop" in Speech.last)
+	await key(KEY_ENTER); expect("change log", m.screen == "changes" and "Version 1.14.0" in Speech.last and "1 of 16" in Speech.last); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_DOWN); await key(KEY_ENTER); expect("one version", m.screen == "version" and "Comma and full stop" in Speech.last)
 	await key(KEY_DOWN); expect("next change", "On safari, C" in Speech.last); await key(KEY_ESCAPE); expect("back to versions", m.screen == "changes" and "1.8.1" in Speech.last); await key(KEY_ESCAPE); expect("back to the menu", m.screen == "main" and "Change log" in Speech.last)
 	await key(KEY_UP); await key(KEY_UP); expect("down to settings", Speech.last.begins_with("Settings"))
 	await key(KEY_ENTER); expect("settings open", "Difficulty" in Speech.last)
